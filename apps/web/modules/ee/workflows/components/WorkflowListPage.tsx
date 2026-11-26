@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { hasCalAIAction } from "@calcom/features/ee/workflows/lib/actionHelperFunctions";
 import { getActionIcon } from "@calcom/features/ee/workflows/lib/getActionIcon";
 import type { WorkflowListType } from "@calcom/features/ee/workflows/lib/types";
 import { getPlaceholderAvatar } from "@calcom/lib/defaultAvatarImage";
@@ -73,12 +74,14 @@ export default function WorkflowListPage({ workflows }: Props) {
   return (
     <>
       {workflows && workflows.length > 0 ? (
-        <div className="bg-default border-subtle overflow-hidden rounded-md border sm:mx-0">
+        <div className="bg-default border-subtle overflow-hidden rounded-xl border shadow-sm sm:mx-0">
           <ul className="divide-subtle static! w-full divide-y" data-testid="workflow-list" ref={parent}>
             {workflows.map((workflow, index) => {
               const firstItem = workflows[0];
               const lastItem = workflows[workflows.length - 1];
               const dataTestId = `workflow-${workflow.name.toLowerCase().replaceAll(" ", "-")}`;
+              const isCalAI = hasCalAIAction(workflow.steps);
+              const firstStep = workflow.steps[0];
               return (
                 <li
                   key={workflow.id}
@@ -90,13 +93,29 @@ export default function WorkflowListPage({ workflows }: Props) {
                   {!(lastItem && lastItem.id === workflow.id) && (
                     <ArrowButton onClick={() => moveWorkflow(index, 1)} arrowDirection="down" />
                   )}
-                  <div className="first-line:group hover:bg-cal-muted flex w-full items-center justify-between p-4 transition sm:px-6">
-                    <Link href={`/workflows/${workflow.id}`} className="grow cursor-pointer">
-                      <div className="rtl:space-x-reverse">
-                        <div className="flex">
+                  <div className="hover:bg-cal-muted flex w-full items-center justify-between gap-4 p-4 transition-colors duration-200 sm:px-6">
+                    <Link
+                      href={`/workflows/${workflow.id}`}
+                      className="flex min-w-0 grow cursor-pointer items-center gap-4">
+                      <div
+                        className={classNames(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 group-hover:scale-105 group-hover:shadow-sm",
+                          isCalAI
+                            ? "bg-brand-default text-brand border-brand-default"
+                            : "bg-subtle text-emphasis border-subtle group-hover:bg-default"
+                        )}
+                        aria-hidden="true">
+                        {isCalAI ? (
+                          <Icon name="sparkles" className="h-5 w-5" />
+                        ) : (
+                          getActionIcon(workflow.steps, "h-5 w-5")
+                        )}
+                      </div>
+                      <div className="min-w-0 rtl:space-x-reverse">
+                        <div className="flex items-center gap-2">
                           <div
                             className={classNames(
-                              "max-w-56 text-emphasis truncate text-sm font-medium leading-6 md:max-w-max",
+                              "max-w-56 truncate text-sm font-semibold leading-6 md:max-w-max",
                               workflow.name ? "text-emphasis" : "text-subtle"
                             )}>
                             {workflow.name
@@ -109,33 +128,55 @@ export default function WorkflowListPage({ workflows }: Props) {
                                 )}`.slice(1)})`
                               : "Untitled"}
                           </div>
-                          <div>
-                            {(workflow.permissions?.readOnly ?? workflow.readOnly) && (
-                              <Badge variant="gray" className="ml-2 ">
-                                {t("readonly")}
-                              </Badge>
-                            )}
-                          </div>
+                          {isCalAI && (
+                            <Badge
+                              variant="gray"
+                              startIcon="sparkles"
+                              className="bg-brand-default text-brand rounded-full">
+                              {t("cal_ai_agent")}
+                            </Badge>
+                          )}
+                          {(workflow.permissions?.readOnly ?? workflow.readOnly) && (
+                            <Badge variant="gray" startIcon="lock" className="rounded-full">
+                              {t("readonly")}
+                            </Badge>
+                          )}
                         </div>
 
-                        <ul className="mt-1 flex flex-wrap space-x-2 sm:flex-nowrap ">
-                          <li>
-                            <Badge variant="gray">
-                              <div>
-                                {getActionIcon(workflow.steps)}
-
-                                <span className="mr-1">{t("triggers")}</span>
-                                {workflow.timeUnit && workflow.time && (
-                                  <span className="mr-1">
-                                    {t(`${workflow.timeUnit.toLowerCase()}`, { count: workflow.time })}
-                                  </span>
+                        <div className="text-subtle mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-5">
+                          <span className="inline-flex items-center">
+                            <Icon name="clock" className="mr-1 h-3 w-3" aria-hidden="true" />
+                            <span className="mr-1">{t("triggers")}</span>
+                            {workflow.timeUnit && workflow.time && (
+                              <span className="mr-1">
+                                {t(`${workflow.timeUnit.toLowerCase()}`, { count: workflow.time })}
+                              </span>
+                            )}
+                            <span>{t(`${workflow.trigger.toLowerCase()}_trigger`)}</span>
+                          </span>
+                          {firstStep && (
+                            <>
+                              <Icon
+                                name="arrow-right"
+                                className="text-muted h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                              <span className="text-default inline-flex min-w-0 items-center">
+                                {getActionIcon(workflow.steps, "mr-1 h-3 w-3 shrink-0")}
+                                <span className="truncate first-letter:uppercase">
+                                  {t(`${firstStep.action.toLowerCase()}_action`)}
+                                </span>
+                                {workflow.steps.length > 1 && (
+                                  <span className="text-subtle ml-1">+{workflow.steps.length - 1}</span>
                                 )}
-                                <span>{t(`${workflow.trigger.toLowerCase()}_trigger`)}</span>
-                              </div>
-                            </Badge>
-                          </li>
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        <ul className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
                           <li>
-                            <Badge variant="gray">
+                            <Badge variant="gray" className="bg-subtle text-default border-subtle rounded-full border">
                               {/*active on all badge */}
                               {workflow.isActiveOnAll ? (
                                 <div>
@@ -186,22 +227,20 @@ export default function WorkflowListPage({ workflows }: Props) {
                               )}
                             </Badge>
                           </li>
-                          <div className="block md:hidden">
-                            {workflow.team?.name && (
-                              <li>
-                                <Badge variant="gray">
-                                  <>{workflow.team.name}</>
-                                </Badge>
-                              </li>
-                            )}
-                          </div>
+                          {workflow.team?.name && (
+                            <li className="block md:hidden">
+                              <Badge variant="gray" className="rounded-full">
+                                <>{workflow.team.name}</>
+                              </Badge>
+                            </li>
+                          )}
                         </ul>
                       </div>
                     </Link>
                     <div>
                       <div className="hidden md:block">
                         {workflow.team?.name && (
-                          <Badge className="mb-2 mr-4 mt-1 p-px px-2" variant="gray">
+                          <Badge className="rounded-full p-px pr-2" variant="gray">
                             <Avatar
                               alt={workflow.team?.name || ""}
                               href={
