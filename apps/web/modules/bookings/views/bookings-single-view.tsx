@@ -61,6 +61,7 @@ import CancelBooking from "@calcom/web/components/booking/CancelBooking";
 import EventReservationSchema from "@calcom/web/components/schemas/EventReservationSchema";
 import { timeZone } from "@calcom/web/lib/clock";
 
+import { Snowflake, WinterSnowfall } from "../components/WinterWonderland";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
@@ -455,7 +456,15 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={classNames(
+        "relative",
+        isEmbed
+          ? ""
+          : "min-h-screen bg-gradient-to-b from-sky-100 via-slate-50 to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-900"
+      )}
+      data-testid="success-page">
+      {!isEmbed && <WinterSnowfall />}
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -482,7 +491,8 @@ export default function Success(props: PageProps) {
       <BookingPageTagManager
         eventType={{ ...eventType, metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata) }}
       />
-      <main className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "" : "max-w-3xl")}>
+      <main
+        className={classNames("relative", shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "" : "max-w-3xl")}>
         <div className={classNames("overflow-y-auto", isEmbed ? "" : "z-50 ")}>
           <div
             className={classNames(
@@ -497,18 +507,30 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
-                  !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
+                  "relative isolate inline-block transform overflow-hidden rounded-2xl border border-sky-200 shadow-[0_8px_32px_-12px_rgba(14,165,233,0.35)] ring-4 ring-white/60 sm:my-8 sm:max-w-xl dark:border-sky-900 dark:ring-sky-950/40",
+                  !isBackgroundTransparent && " bg-default dark:bg-cal-muted border-booker-width",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none -z-10 absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-sky-50 to-transparent dark:from-sky-950/40"
+                />
+                <Snowflake
+                  className="pointer-events-none -z-10 absolute -right-4 -top-4 h-20 w-20 text-sky-200 dark:text-sky-900"
+                />
+                <Snowflake
+                  className="pointer-events-none -z-10 absolute left-5 top-6 h-6 w-6 text-slate-300 dark:text-slate-700"
+                />
+                <Snowflake
+                  className="pointer-events-none -z-10 absolute -bottom-3 -left-3 h-14 w-14 text-sky-100 dark:text-sky-950"
+                />
                 {!isFeedbackMode && (
                   <>
                     <div
-                      className={classNames(isRoundRobin && "min-h-24 min-w-32 relative mx-auto h-24 w-32")}>
+                      className={classNames("relative", isRoundRobin && "min-h-24 min-w-32 relative mx-auto h-24 w-32")}>
                       {isRoundRobin && bookingInfo.user && (
                         <Avatar
                           className="mx-auto flex items-center justify-center"
@@ -527,7 +549,7 @@ export default function Success(props: PageProps) {
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "bg-sky-100 ring-4 ring-sky-50 dark:bg-sky-900/60 dark:ring-sky-950"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +557,7 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon name="check" className="h-5 w-5 text-sky-600 dark:text-sky-300" />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -543,7 +565,14 @@ export default function Success(props: PageProps) {
                         {isCancelled && <Icon name="x" className="h-5 w-5 text-red-600 dark:text-red-200" />}
                       </div>
                     </div>
-                    <div className="mb-8 mt-6 text-center last:mb-0">
+                    <div className="relative mb-8 mt-6 text-center last:mb-0">
+                      {isReschedulable && !isCancelled && (
+                        <p className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-sky-600 dark:text-sky-300">
+                          <Snowflake className="h-3.5 w-3.5" />
+                          {t("winter_booking_seasons_greetings")}
+                          <Snowflake className="h-3.5 w-3.5" />
+                        </p>
+                      )}
                       <h3
                         className="text-emphasis text-2xl font-semibold leading-6"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
@@ -554,11 +583,14 @@ export default function Success(props: PageProps) {
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
                       </div>
+                      {isReschedulable && !isCancelled && (
+                        <p className="text-subtle mt-2 text-sm">{t("winter_booking_calm_message")}</p>
+                      )}
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div className="text-default mt-8 grid border-sky-100 dark:border-sky-900/60 grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -833,7 +865,7 @@ export default function Success(props: PageProps) {
                     </div>
                     {requiresLoginToUpdate && (
                       <>
-                        <hr className="border-subtle mb-8" />
+                        <hr className="border-sky-100 dark:border-sky-900/60 mb-8" />
                         <div className="text-center">
                           <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                             {t("need_to_make_a_change")}
@@ -865,7 +897,7 @@ export default function Success(props: PageProps) {
                             canReschedule) ||
                             (!isBookingInPast && canCancel)) && (
                             <>
-                              <hr className="border-subtle mb-8" />
+                              <hr className="border-sky-100 dark:border-sky-900/60 mb-8" />
                               <div className="text-center last:pb-0">
                                 <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                                   {t("need_to_make_a_change")}
@@ -911,7 +943,7 @@ export default function Success(props: PageProps) {
                         </>
                       ) : (
                         <>
-                          <hr className="border-subtle" />
+                          <hr className="border-sky-100 dark:border-sky-900/60" />
                           <CancelBooking
                             booking={{
                               uid: bookingInfo?.uid,
@@ -951,7 +983,7 @@ export default function Success(props: PageProps) {
                     )}
                     {!needsConfirmation && !isCancellationMode && isReschedulable && !!calculatedDuration && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="border-sky-100 dark:border-sky-900/60 mt-8" />
                         <div className="text-default align-center flex flex-row justify-center pt-8">
                           <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
                             {t("add_to_calendar")}
@@ -960,7 +992,7 @@ export default function Success(props: PageProps) {
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className="text-default h-10 w-10 rounded-md border border-sky-200 px-3 py-2 transition hover:bg-sky-50 hover:text-sky-700 ltr:mr-2 rtl:ml-2 dark:border-sky-900 dark:hover:bg-sky-950"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +1007,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-sky-200 px-3 py-2 transition hover:bg-sky-50 hover:text-sky-700 dark:border-sky-900 dark:hover:bg-sky-950"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +1022,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-sky-200 px-3 py-2 transition hover:bg-sky-50 hover:text-sky-700 dark:border-sky-900 dark:hover:bg-sky-950"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1037,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-sky-200 px-3 py-2 transition hover:bg-sky-50 hover:text-sky-700 dark:border-sky-900 dark:hover:bg-sky-950"
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
@@ -1025,7 +1057,7 @@ export default function Success(props: PageProps) {
 
                     {session === null && !(userIsOwner || props.hideBranding) && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="border-sky-100 dark:border-sky-900/60 mt-8" />
                         <div className="text-default pt-8 text-center text-xs">
                           <a href="https://cal.com/signup">
                             {t("create_booking_link_with_calcom", { appName: APP_NAME })}
