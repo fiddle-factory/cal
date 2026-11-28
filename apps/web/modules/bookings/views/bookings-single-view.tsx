@@ -454,8 +454,17 @@ export default function Success(props: PageProps) {
     return isRecurringBooking ? t("meeting_is_scheduled_recurring") : t("meeting_is_scheduled");
   })();
 
+  const isFestiveSuccess = !isCancelled && !needsConfirmation && !isAwaitingPayment;
+
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={
+        isEmbed
+          ? ""
+          : "relative min-h-screen overflow-hidden bg-[radial-gradient(ellipse_at_top,#2b4430_0%,#142a1c_45%,#0a160f_100%)]"
+      }
+      data-testid="success-page">
+      {!isEmbed && <FestiveBackdrop />}
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -470,11 +479,11 @@ export default function Success(props: PageProps) {
         />
       )}
       {isLoggedIn && !isEmbed && !isFeedbackMode && (
-        <div className="-mb-4 ml-4 mt-2">
+        <div className="relative z-10 -mb-4 ml-4 mt-2">
           <Link
             href={allRemainingBookings ? "/bookings/recurring" : "/bookings/upcoming"}
             data-testid="back-to-bookings"
-            className="hover:bg-subtle text-subtle hover:text-default mt-2 inline-flex px-1 py-2 text-sm transition dark:hover:bg-transparent">
+            className="mt-2 inline-flex rounded-md px-1 py-2 text-sm text-[#f3e6c4] transition hover:bg-white/10 hover:text-white">
             <Icon name="chevron-left" className="h-5 w-5 rtl:rotate-180" /> {t("back_to_bookings")}
           </Link>
         </div>
@@ -482,7 +491,11 @@ export default function Success(props: PageProps) {
       <BookingPageTagManager
         eventType={{ ...eventType, metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata) }}
       />
-      <main className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "" : "max-w-3xl")}>
+      <main
+        className={classNames(
+          shouldAlignCentrally ? "mx-auto" : "",
+          isEmbed ? "" : "relative z-10 max-w-3xl pt-10"
+        )}>
         <div className={classNames("overflow-y-auto", isEmbed ? "" : "z-50 ")}>
           <div
             className={classNames(
@@ -497,14 +510,24 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "relative inline-block transform overflow-hidden rounded-xl border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                    " border-2 border-[#d4a64a] bg-[#fdf8ec] shadow-[0_0_70px_-12px_rgba(243,213,138,0.65)] dark:bg-[#1d2a20]",
+                  "px-8 pb-4 pt-7 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-10 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {/* Gift-wrap ribbon: striped band along the top edge and a hanging gold ribbon tail */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-[repeating-linear-gradient(135deg,#b3261e_0_10px,#d4a64a_10px_20px)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-6 top-0 flex h-14 w-8 items-start justify-center bg-gradient-to-b from-[#e7c068] to-[#c8952f] pt-3 shadow-md [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]">
+                  <Icon name="star" className="h-3.5 w-3.5 fill-[#fdf8ec] text-[#fdf8ec]" />
+                </div>
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -527,7 +550,7 @@ export default function Success(props: PageProps) {
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "bg-gradient-to-br from-[#f8e3a4] to-[#d4a64a] shadow-[0_0_28px_rgba(243,213,138,0.9)] ring-4 ring-[#d4a64a]/25"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +558,7 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon name="check" className="h-5 w-5 text-[#1f5a36]" />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -544,8 +567,15 @@ export default function Success(props: PageProps) {
                       </div>
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
+                      {isFestiveSuccess && (
+                        <p className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#a87a1f] dark:text-[#f3d58a]">
+                          <Icon name="sparkles" className="h-3.5 w-3.5" />
+                          {t("festive_booking_eyebrow")}
+                          <Icon name="sparkles" className="h-3.5 w-3.5" />
+                        </p>
+                      )}
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="text-emphasis font-heading text-2xl font-semibold leading-7"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -553,12 +583,17 @@ export default function Success(props: PageProps) {
 
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
+                        {isFestiveSuccess && (
+                          <p className="mt-1 text-sm font-medium text-[#b3261e] dark:text-[#f3d58a]">
+                            {t("festive_booking_cheer")}
+                          </p>
+                        )}
                       </div>
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div className="text-default mt-8 grid grid-cols-3 gap-x-4 border-t border-dashed border-[#d4a64a]/60 pt-8 text-left rtl:text-right sm:gap-x-0">
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -590,7 +625,7 @@ export default function Success(props: PageProps) {
                             </div>
                           </>
                         )}
-                        <div className="font-medium">{t("what")}</div>
+                        <div className="font-medium text-[#8a6418] dark:text-[#f3d58a]">{t("what")}</div>
                         <div
                           className="wrap-break-word col-span-2 mb-6 last:mb-0"
                           data-testid="booking-title">
@@ -600,7 +635,7 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </div>
-                        <div className="font-medium">{t("when")}</div>
+                        <div className="font-medium text-[#8a6418] dark:text-[#f3d58a]">{t("when")}</div>
                         <div className="col-span-2 mb-6 last:mb-0">
                           {reschedule && !!formerTime && (
                             <p className="line-through">
@@ -629,7 +664,7 @@ export default function Success(props: PageProps) {
                         </div>
                         {(bookingInfo?.user || bookingInfo?.attendees) && (
                           <>
-                            <div className="font-medium">{t("who")}</div>
+                            <div className="font-medium text-[#8a6418] dark:text-[#f3d58a]">{t("who")}</div>
                             <div className="col-span-2 last:mb-0">
                               {bookingInfo?.user && (
                                 <div className="mb-3">
@@ -674,7 +709,7 @@ export default function Success(props: PageProps) {
                         )}
                         {locationToDisplay && !isCancelled && (
                           <>
-                            <div className="mt-3 font-medium">{t("where")}</div>
+                            <div className="mt-3 font-medium text-[#8a6418] dark:text-[#f3d58a]">{t("where")}</div>
                             <div className="col-span-2 mt-3" data-testid="where">
                               {!rescheduleLocation || locationToDisplay === rescheduleLocationToDisplay ? (
                                 <DisplayLocation
@@ -833,7 +868,7 @@ export default function Success(props: PageProps) {
                     </div>
                     {requiresLoginToUpdate && (
                       <>
-                        <hr className="border-subtle mb-8" />
+                        <hr className="mb-8 border-dashed border-[#d4a64a]/60" />
                         <div className="text-center">
                           <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                             {t("need_to_make_a_change")}
@@ -865,7 +900,7 @@ export default function Success(props: PageProps) {
                             canReschedule) ||
                             (!isBookingInPast && canCancel)) && (
                             <>
-                              <hr className="border-subtle mb-8" />
+                              <hr className="mb-8 border-dashed border-[#d4a64a]/60" />
                               <div className="text-center last:pb-0">
                                 <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                                   {t("need_to_make_a_change")}
@@ -911,7 +946,7 @@ export default function Success(props: PageProps) {
                         </>
                       ) : (
                         <>
-                          <hr className="border-subtle" />
+                          <hr className="border-dashed border-[#d4a64a]/60" />
                           <CancelBooking
                             booking={{
                               uid: bookingInfo?.uid,
@@ -951,7 +986,7 @@ export default function Success(props: PageProps) {
                     )}
                     {!needsConfirmation && !isCancellationMode && isReschedulable && !!calculatedDuration && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="mt-8 border-dashed border-[#d4a64a]/60" />
                         <div className="text-default align-center flex flex-row justify-center pt-8">
                           <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
                             {t("add_to_calendar")}
@@ -960,7 +995,7 @@ export default function Success(props: PageProps) {
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className="text-default h-10 w-10 rounded-md border border-[#d4a64a]/70 px-3 py-2 transition hover:bg-[#f7ecd0] hover:shadow-[0_0_14px_rgba(243,213,138,0.8)] ltr:mr-2 rtl:ml-2 dark:hover:bg-[#2a3a2c]"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +1010,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-[#d4a64a]/70 px-3 py-2 transition hover:bg-[#f7ecd0] hover:shadow-[0_0_14px_rgba(243,213,138,0.8)] dark:hover:bg-[#2a3a2c]"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +1025,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-[#d4a64a]/70 px-3 py-2 transition hover:bg-[#f7ecd0] hover:shadow-[0_0_14px_rgba(243,213,138,0.8)] dark:hover:bg-[#2a3a2c]"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1040,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-md border border-[#d4a64a]/70 px-3 py-2 transition hover:bg-[#f7ecd0] hover:shadow-[0_0_14px_rgba(243,213,138,0.8)] dark:hover:bg-[#2a3a2c]"
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
@@ -1025,7 +1060,7 @@ export default function Success(props: PageProps) {
 
                     {session === null && !(userIsOwner || props.hideBranding) && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="mt-8 border-dashed border-[#d4a64a]/60" />
                         <div className="text-default pt-8 text-center text-xs">
                           <a href="https://cal.com/signup">
                             {t("create_booking_link_with_calcom", { appName: APP_NAME })}
@@ -1122,6 +1157,11 @@ export default function Success(props: PageProps) {
                     </>
                   ))}
               </div>
+              {!isEmbed && isFestiveSuccess && !isFeedbackMode && (
+                <p className="mb-6 mt-2 text-center text-sm text-[#f3e6c4]/85 sm:-mt-2">
+                  {t("festive_booking_footer")}
+                </p>
+              )}
               {isGmail && !isFeedbackMode && (
                 <Alert
                   className="main -mb-20 mt-4 inline-block ltr:text-left rtl:text-right sm:-mt-4 sm:mb-4 sm:w-full sm:max-w-xl sm:align-middle"
@@ -1148,6 +1188,124 @@ export default function Success(props: PageProps) {
         </div>
       </main>
       <Toaster position="bottom-right" />
+    </div>
+  );
+}
+
+const STRING_LIGHT_COLORS = ["#f3d58a", "#e2463b", "#fdf8ec", "#4fae6e", "#d4a64a"];
+const STRING_LIGHT_COUNT = 24;
+const STRING_LIGHTS = Array.from({ length: STRING_LIGHT_COUNT }, (_, index) => {
+  // Bulbs follow the drooping wire: four swags across the width, each sagging in a parabola.
+  const x = ((index + 0.5) / STRING_LIGHT_COUNT) * 1000;
+  const t = (x % 250) / 250;
+  const y = 8 + 80 * t * (1 - t);
+  return {
+    left: `${x / 10}%`,
+    top: `${(y / 60) * 64}px`,
+    color: STRING_LIGHT_COLORS[index % STRING_LIGHT_COLORS.length],
+    delay: (index % 5) * 0.37,
+  };
+});
+
+const TWINKLE_STARS = [
+  { left: "6%", top: "22%", size: 18, delay: 0, icon: "sparkles" as const },
+  { left: "14%", top: "58%", size: 12, delay: 0.8, icon: "star" as const },
+  { left: "9%", top: "84%", size: 16, delay: 1.6, icon: "sparkles" as const },
+  { left: "24%", top: "36%", size: 10, delay: 0.4, icon: "star" as const },
+  { left: "88%", top: "26%", size: 16, delay: 1.2, icon: "sparkles" as const },
+  { left: "93%", top: "52%", size: 12, delay: 0.2, icon: "star" as const },
+  { left: "80%", top: "74%", size: 18, delay: 1.9, icon: "sparkles" as const },
+  { left: "72%", top: "16%", size: 10, delay: 1, icon: "star" as const },
+  { left: "90%", top: "90%", size: 10, delay: 0.6, icon: "star" as const },
+];
+
+function FestiveBackdrop() {
+  const [lightsOn, setLightsOn] = useState(true);
+  const [twinkleSpeed, setTwinkleSpeed] = useState(2.4);
+  const [glowColor, setGlowColor] = useState("#f3d58a");
+  const [glowStrength, setGlowStrength] = useState(10);
+  const [starOpacity, setStarOpacity] = useState(0.85);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="FestiveBackdrop-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.lightsOn === "boolean") setLightsOn(p.lightsOn);
+      if (typeof p.twinkleSpeed === "number") setTwinkleSpeed(p.twinkleSpeed);
+      if (typeof p.glowColor === "string") setGlowColor(p.glowColor);
+      if (typeof p.glowStrength === "number") setGlowStrength(p.glowStrength);
+      if (typeof p.starOpacity === "number") setStarOpacity(p.starOpacity);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  return (
+    <div
+      aria-hidden="true"
+      data-config-id="FestiveBackdrop-controls"
+      className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Warm glow pooling behind the card */}
+      <div
+        className="absolute left-1/2 top-24 h-[520px] w-[720px] -translate-x-1/2 rounded-full opacity-30 blur-3xl"
+        style={{ background: `radial-gradient(closest-side, ${glowColor}, transparent)` }}
+      />
+
+      {/* String lights */}
+      {lightsOn && (
+        <div className="absolute inset-x-0 top-0 h-20">
+          <svg
+            className="absolute inset-x-0 top-0 h-16 w-full"
+            viewBox="0 0 1000 60"
+            preserveAspectRatio="none"
+            fill="none">
+            <path
+              d="M0 8 Q125 48 250 8 Q375 48 500 8 Q625 48 750 8 Q875 48 1000 8"
+              stroke="#6b5530"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {STRING_LIGHTS.map((bulb, index) => (
+            <span
+              key={index}
+              className="absolute flex -translate-x-1/2 flex-col items-center"
+              style={{ left: bulb.left, top: bulb.top }}>
+              <span className="h-1.5 w-1.5 rounded-[1px] bg-[#6b5530]" />
+              <span
+                className="h-3.5 w-2.5 animate-pulse rounded-full"
+                style={{
+                  backgroundColor: bulb.color,
+                  boxShadow: `0 0 ${glowStrength}px ${glowStrength / 3}px ${bulb.color}`,
+                  animationDuration: `${twinkleSpeed}s`,
+                  animationDelay: `${bulb.delay}s`,
+                }}
+              />
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Twinkling stars */}
+      {TWINKLE_STARS.map((star, index) => (
+        <span
+          key={index}
+          className="absolute animate-pulse"
+          style={{
+            left: star.left,
+            top: star.top,
+            color: glowColor,
+            opacity: starOpacity,
+            filter: `drop-shadow(0 0 ${glowStrength / 2}px ${glowColor})`,
+            animationDuration: `${twinkleSpeed * 1.25}s`,
+            animationDelay: `${star.delay}s`,
+          }}>
+          <Icon name={star.icon} size={star.size} />
+        </span>
+      ))}
     </div>
   );
 }
