@@ -451,8 +451,12 @@ export default function Success(props: PageProps) {
       return t("event_is_in_the_past");
     }
 
-    return isRecurringBooking ? t("meeting_is_scheduled_recurring") : t("meeting_is_scheduled");
+    return isRecurringBooking
+      ? t("holiday_meeting_is_scheduled_recurring")
+      : t("holiday_meeting_is_scheduled");
   })();
+
+  const isFestiveConfirmation = !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment;
 
   return (
     <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
@@ -497,14 +501,25 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "relative inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-7 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-10 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {/* Festive ribbon: alternating deep red and evergreen stripes */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-2"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(135deg, #b91c1c 0 12px, #ffffff 12px 16px, #15803d 16px 28px, #ffffff 28px 32px)",
+                  }}
+                />
+                <HollySprig className="pointer-events-none absolute left-3 top-4 h-10 w-10 -rotate-12 opacity-90" />
+                <HollySprig className="pointer-events-none absolute right-3 top-4 h-10 w-10 rotate-12 scale-x-[-1] opacity-90" />
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -526,17 +541,15 @@ export default function Success(props: PageProps) {
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
-                          !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                          isFestiveConfirmation
+                            ? "bg-green-700 ring-4 ring-red-100 dark:bg-green-800 dark:ring-red-900/40"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
                             : "",
                           isCancelled ? "bg-error" : ""
                         )}>
-                        {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        )}
+                        {isFestiveConfirmation && <Icon name="check" className="h-5 w-5 text-white" />}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
                         )}
@@ -545,7 +558,10 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className={classNames(
+                          "text-2xl font-semibold leading-7",
+                          isFestiveConfirmation ? "text-red-700 dark:text-red-400" : "text-emphasis"
+                        )}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -553,6 +569,11 @@ export default function Success(props: PageProps) {
 
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
+                        {isFestiveConfirmation && (
+                          <p className="mt-2 text-sm font-medium text-green-700 dark:text-green-400">
+                            {t("holiday_booking_greeting")}
+                          </p>
+                        )}
                       </div>
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
@@ -590,7 +611,7 @@ export default function Success(props: PageProps) {
                             </div>
                           </>
                         )}
-                        <div className="font-medium">{t("what")}</div>
+                        <div className="font-medium text-green-800 dark:text-green-400">{t("what")}</div>
                         <div
                           className="wrap-break-word col-span-2 mb-6 last:mb-0"
                           data-testid="booking-title">
@@ -600,7 +621,7 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </div>
-                        <div className="font-medium">{t("when")}</div>
+                        <div className="font-medium text-green-800 dark:text-green-400">{t("when")}</div>
                         <div className="col-span-2 mb-6 last:mb-0">
                           {reschedule && !!formerTime && (
                             <p className="line-through">
@@ -629,7 +650,7 @@ export default function Success(props: PageProps) {
                         </div>
                         {(bookingInfo?.user || bookingInfo?.attendees) && (
                           <>
-                            <div className="font-medium">{t("who")}</div>
+                            <div className="font-medium text-green-800 dark:text-green-400">{t("who")}</div>
                             <div className="col-span-2 last:mb-0">
                               {bookingInfo?.user && (
                                 <div className="mb-3">
@@ -674,7 +695,9 @@ export default function Success(props: PageProps) {
                         )}
                         {locationToDisplay && !isCancelled && (
                           <>
-                            <div className="mt-3 font-medium">{t("where")}</div>
+                            <div className="mt-3 font-medium text-green-800 dark:text-green-400">
+                              {t("where")}
+                            </div>
                             <div className="col-span-2 mt-3" data-testid="where">
                               {!rescheduleLocation || locationToDisplay === rescheduleLocationToDisplay ? (
                                 <DisplayLocation
@@ -883,7 +906,7 @@ export default function Success(props: PageProps) {
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
                                           }`}
-                                          className="underline"
+                                          className="underline decoration-red-600 decoration-2 underline-offset-4"
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -897,7 +920,7 @@ export default function Success(props: PageProps) {
                                     <button
                                       data-testid="cancel"
                                       className={classNames(
-                                        "text-default underline",
+                                        "text-default underline decoration-red-600 decoration-2 underline-offset-4",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
                                       onClick={() => setIsCancellationMode(true)}>
@@ -1151,6 +1174,19 @@ export default function Success(props: PageProps) {
     </div>
   );
 }
+
+const HollySprig = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
+    <path d="M22 24c-3-6-9-9-16-8 2 2 1 5 3 6-2 1-3 3-2 5 3-2 6 0 8-2 1 2 4 2 7-1z" fill="#15803d" />
+    <path d="M26 22c1-7 6-12 13-13-1 3 1 5-1 7 2 0 4 2 4 4-3-1-5 2-8 1 0 2-3 3-8 1z" fill="#166534" />
+    <path d="M21 23c2-1 5-2 7-1" stroke="#14532d" strokeWidth="1" fill="none" />
+    <circle cx="22" cy="27" r="3.2" fill="#b91c1c" />
+    <circle cx="27.5" cy="27.5" r="3" fill="#dc2626" />
+    <circle cx="24.5" cy="31.5" r="3" fill="#991b1b" />
+    <circle cx="21" cy="26" r="0.9" fill="#fecaca" />
+    <circle cx="26.6" cy="26.6" r="0.8" fill="#fecaca" />
+  </svg>
+);
 
 const RescheduledToLink = ({ rescheduledToUid }: { rescheduledToUid: string }) => {
   const { t } = useLocale();
