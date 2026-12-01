@@ -35,8 +35,8 @@ export function WinterNightTheme({ children }: WinterNightThemeProps) {
 	const [frostColor, setFrostColor] = React.useState("#e3f1fb");
 	const [snowEnabled, setSnowEnabled] = React.useState(true);
 	const [flakeCount, setFlakeCount] = React.useState(70);
-	const [fallDuration, setFallDuration] = React.useState(14);
-	const [flakeOpacity, setFlakeOpacity] = React.useState(0.85);
+	const [fallDuration, setFallDuration] = React.useState(12);
+	const [flakeOpacity, setFlakeOpacity] = React.useState(1);
 
 	const [reducedMotion, setReducedMotion] = React.useState(false);
 	React.useEffect(() => {
