@@ -61,6 +61,7 @@ import CancelBooking from "@calcom/web/components/booking/CancelBooking";
 import EventReservationSchema from "@calcom/web/components/schemas/EventReservationSchema";
 import { timeZone } from "@calcom/web/lib/clock";
 
+import { ChristmasStringLights, GiftRibbon } from "../components/ChristmasDecor";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
@@ -455,7 +456,10 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={classNames("relative", isEmbed ? "" : "h-screen bg-[#FBF4E6] pt-10 dark:bg-[#1F1712]")}
+      data-testid="success-page">
+      {!isEmbed && <ChristmasStringLights />}
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -497,14 +501,15 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
-                  !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "relative isolate inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "border-red-200 shadow-[0_12px_32px_-12px_rgba(185,28,28,0.35)] dark:border-red-900/60",
+                  !isBackgroundTransparent && " bg-default dark:bg-cal-muted border-booker-width",
+                  "px-8 pb-4 pt-14 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-14 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                <GiftRibbon />
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -844,7 +849,7 @@ export default function Success(props: PageProps) {
                               href={`/auth/login?callbackUrl=${encodeURIComponent(
                                 `/booking/${bookingInfo?.uid}`
                               )}`}
-                              className="underline"
+                              className="underline decoration-red-500 decoration-2 underline-offset-2"
                               data-testid="reschedule-link">
                               {t("login")}
                             </Link>
@@ -883,7 +888,7 @@ export default function Success(props: PageProps) {
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
                                           }`}
-                                          className="underline"
+                                          className="underline decoration-red-500 decoration-2 underline-offset-2"
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -897,7 +902,7 @@ export default function Success(props: PageProps) {
                                     <button
                                       data-testid="cancel"
                                       className={classNames(
-                                        "text-default underline",
+                                        "text-default underline decoration-red-500 decoration-2 underline-offset-2",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
                                       onClick={() => setIsCancellationMode(true)}>
@@ -960,7 +965,7 @@ export default function Success(props: PageProps) {
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 transition hover:border-red-300 hover:text-red-700 ltr:mr-2 rtl:ml-2"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +980,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2 transition hover:border-red-300 hover:text-red-700"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +995,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2 transition hover:border-red-300 hover:text-red-700"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1010,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2 transition hover:border-red-300 hover:text-red-700"
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
