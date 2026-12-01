@@ -600,7 +600,7 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </div>
-                        <div className="font-medium">{t("when")}</div>
+                        <div className="font-medium">adadad</div>
                         <div className="col-span-2 mb-6 last:mb-0">
                           {reschedule && !!formerTime && (
                             <p className="line-through">
