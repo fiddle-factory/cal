@@ -228,7 +228,7 @@ export const BookEventForm = ({
         <div className="modalsticky mt-auto flex justify-end space-x-2 rtl:space-x-reverse">
           {isInstantMeeting ? (
             <Button type="submit" color="primary" loading={loadingStates.creatingInstantBooking}>
-              {isPaidEvent ? t("pay_and_book") : t("confirm")}
+              {isPaidEvent ? t("pay_and_book") : "Confirm QA 1204"}
             </Button>
           ) : (
             <>
@@ -263,7 +263,7 @@ export const BookEventForm = ({
                   : renderConfirmNotVerifyEmailButtonCond
                   ? isPaidEvent
                     ? t("pay_and_book")
-                    : t("confirm")
+                    : "Confirm QA 1204"
                   : t("verify_email_button")}
               </Button>
             </>
