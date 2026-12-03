@@ -348,7 +348,7 @@ export default function Success(props: PageProps) {
     return t(`emailed_host_and_attendee${titleSuffix}`);
   }
 
-  const defaultSubtitleText = getTitle();
+  const defaultSubtitleText = "QA draft subtitle 20261204";
   const [subtitleText, setSubtitleText] = useState<string>(defaultSubtitleText);
   useEffect(() => {
     setSubtitleText(defaultSubtitleText);
@@ -609,7 +609,7 @@ export default function Success(props: PageProps) {
                             </div>
                           </>
                         )}
-                        <div className="font-medium">{t("what")}</div>
+                        <div className="font-bold">{`${t("what")}QA`}</div>
                         <div
                           className="wrap-break-word col-span-2 mb-6 last:mb-0"
                           data-testid="booking-title">
