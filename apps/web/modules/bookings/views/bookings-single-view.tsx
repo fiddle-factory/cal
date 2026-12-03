@@ -348,6 +348,25 @@ export default function Success(props: PageProps) {
     return t(`emailed_host_and_attendee${titleSuffix}`);
   }
 
+  const defaultSubtitleText = getTitle();
+  const [subtitleText, setSubtitleText] = useState<string>(defaultSubtitleText);
+  useEffect(() => {
+    setSubtitleText(defaultSubtitleText);
+  }, [defaultSubtitleText]);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="SourceRouteStory-main-0"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.subtitleText === "string") setSubtitleText(p.subtitleText);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
   // This is a weird case where the same route can be opened in booking flow as a success page or as a booking detail page from the app
   // As Booking Page it has to support configured theme, but as booking detail page it should not do any change. Let Shell.tsx handle it.
   useTheme(isSuccessBookingPage ? props.profile.theme : "system");
@@ -552,7 +571,7 @@ export default function Success(props: PageProps) {
                       </h3>
 
                       <div className="mt-3">
-                        <p className="text-default">{getTitle()}</p>
+                        <p className="text-default">{subtitleText}</p>
                       </div>
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
