@@ -238,8 +238,25 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
     // attributes propagated from `HTMLAnchorProps` or `HTMLButtonProps`
     ...passThroughProps
   } = props;
+  const [disabledToggle, setDisabledToggle] = React.useState(false);
+  const configId = (passThroughProps as Record<string, unknown>)["data-config-id"];
+
+  // geneditor-listener-start
+  React.useEffect(() => {
+    if (configId !== "DestructiveButton-controls") return;
+    const el = document.querySelector('[data-config-id="DestructiveButton-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.disabledToggle === 'boolean') setDisabledToggle(p.disabledToggle);
+    };
+    el.addEventListener('animation:update', handler);
+    return () => el.removeEventListener('animation:update', handler);
+  }, [configId]);
+  // geneditor-listener-end
+
   // Buttons are **always** disabled if we're in a `loading` state
-  const disabled = props.disabled || loading || false;
+  const disabled = props.disabled || disabledToggle || loading || false;
   // If pass an `href`-attr is passed it's Link, otherwise it's a `<button />`
   const isLink = typeof props.href !== "undefined";
   const buttonClassName = classNames(buttonClasses({ color, size, loading, variant }), props.className);
