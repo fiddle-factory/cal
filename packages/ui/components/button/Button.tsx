@@ -238,8 +238,8 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
     // attributes propagated from `HTMLAnchorProps` or `HTMLButtonProps`
     ...passThroughProps
   } = props;
-  const [disabledToggle, setDisabledToggle] = React.useState(false);
   const configId = (passThroughProps as Record<string, unknown>)["data-config-id"];
+  const [disabledToggle, setDisabledToggle] = React.useState(configId === "DestructiveButton-controls");
 
   // geneditor-listener-start
   React.useEffect(() => {
