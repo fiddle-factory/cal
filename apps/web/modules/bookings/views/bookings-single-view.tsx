@@ -61,6 +61,12 @@ import CancelBooking from "@calcom/web/components/booking/CancelBooking";
 import EventReservationSchema from "@calcom/web/components/schemas/EventReservationSchema";
 import { timeZone } from "@calcom/web/lib/clock";
 
+import {
+  christmasEveningBackdrop,
+  christmasEveningTokens,
+  FairyLights,
+  OrnamentBadge,
+} from "../components/ChristmasTheme";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
@@ -455,7 +461,10 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={isEmbed ? "" : "min-h-screen"}
+      style={{ ...christmasEveningTokens, ...(isEmbed ? {} : christmasEveningBackdrop) }}
+      data-testid="success-page">
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -497,14 +506,15 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "relative inline-block transform overflow-hidden rounded-lg border shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-12 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-14 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                <FairyLights />
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -521,27 +531,27 @@ export default function Success(props: PageProps) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={giphyImage} className="w-full rounded-lg" alt="Gif from Giphy" />
                       )}
-                      <div
-                        className={classNames(
-                          "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
-                          isRoundRobin &&
-                            "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
-                          !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
-                            : "",
-                          !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
-                            ? "bg-subtle"
-                            : "",
-                          isCancelled ? "bg-error" : ""
-                        )}>
-                        {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        )}
-                        {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
-                          <Icon name="calendar" className="text-emphasis h-5 w-5" />
-                        )}
-                        {isCancelled && <Icon name="x" className="h-5 w-5 text-red-600 dark:text-red-200" />}
-                      </div>
+                      {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable ? (
+                        <div className={classNames(isRoundRobin && "absolute -bottom-2 -right-2 z-10 scale-75")}>
+                          <OrnamentBadge />
+                        </div>
+                      ) : (
+                        <div
+                          className={classNames(
+                            "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
+                            isRoundRobin &&
+                              "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
+                            !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
+                              ? "bg-subtle"
+                              : "",
+                            isCancelled ? "bg-error" : ""
+                          )}>
+                          {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
+                            <Icon name="calendar" className="text-emphasis h-5 w-5" />
+                          )}
+                          {isCancelled && <Icon name="x" className="h-5 w-5 text-red-600 dark:text-red-200" />}
+                        </div>
+                      )}
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
@@ -883,7 +893,7 @@ export default function Success(props: PageProps) {
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
                                           }`}
-                                          className="underline"
+                                          className="text-emphasis underline underline-offset-4"
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -897,7 +907,7 @@ export default function Success(props: PageProps) {
                                     <button
                                       data-testid="cancel"
                                       className={classNames(
-                                        "text-default underline",
+                                        "text-emphasis underline underline-offset-4",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
                                       onClick={() => setIsCancellationMode(true)}>
