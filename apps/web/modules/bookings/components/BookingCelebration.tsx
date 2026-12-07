@@ -1,10 +1,12 @@
 import classNames from "classnames";
+import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 /**
  * Celebration visuals for the booking confirmation page: a flat color-band header,
- * a solid success checkmark with flat concentric rings swirling behind it, a spiral
+ * a solid success-green checkmark with flat concentric rings swirling behind it, a spiral
  * burst of flat confetti shapes, and staggered entrance animations.
+ * The swirl runs at full speed until `slowdownStart` seconds, then eases toward a stop.
  * Strictly flat: solid fills from the design-system visualization tokens, no gradients
  * or shadows. Accent color, speeds and stagger are CSS custom properties set on the card.
  */
@@ -33,8 +35,7 @@ export const getCelebrationVars = ({
     "--celebrate-accent": accentColor,
     "--celebrate-speed": String(Math.max(animationSpeed, 0.05)),
     "--celebrate-stagger": `${staggerDelay}ms`,
-    "--celebrate-swirl": String(Math.max(swirlSpeed, 0.05)),
-    "--celebrate-swirl-state": swirlSpeed <= 0 ? "paused" : "running",
+    "--celebrate-swirl": String(Math.max(swirlSpeed, 0)),
   }) as CSSProperties;
 
 const MAX_STAGGERED_CHILDREN = 40;
@@ -61,12 +62,6 @@ const celebrationCss = `
   from { opacity: 0; transform: scale(0.3) rotate(-180deg); }
   to { opacity: 1; transform: scale(1) rotate(0deg); }
 }
-@keyframes cal-celebrate-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes cal-celebrate-spin-reverse {
-  to { transform: rotate(-360deg); }
-}
 @keyframes cal-celebrate-spiral {
   0% { opacity: 0; transform: rotate(var(--celebrate-angle)) translateX(0) rotate(0deg) scale(0.4); }
   12% { opacity: 1; }
@@ -80,7 +75,6 @@ const celebrationCss = `
   animation: cal-celebrate-fade-up calc(500ms / var(--celebrate-speed)) ease-out both;
 }
 .cal-celebrate-badge {
-  background-color: var(--celebrate-accent);
   animation: cal-celebrate-pop-in calc(600ms / var(--celebrate-speed)) cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .cal-celebrate-swirl {
@@ -89,11 +83,6 @@ const celebrationCss = `
 .cal-celebrate-ring {
   transform-origin: 64px 64px;
   transform-box: view-box;
-  animation: cal-celebrate-spin calc(var(--celebrate-ring-duration) / var(--celebrate-swirl)) linear infinite;
-  animation-play-state: var(--celebrate-swirl-state, running);
-}
-.cal-celebrate-ring[data-reverse="true"] {
-  animation-name: cal-celebrate-spin-reverse;
 }
 .cal-celebrate-check {
   stroke-dasharray: 24;
@@ -126,7 +115,6 @@ ${staggerRules}
   .cal-celebrate-band,
   .cal-celebrate-badge,
   .cal-celebrate-swirl,
-  .cal-celebrate-ring,
   .cal-celebrate-fade,
   .cal-celebrate-stagger > *,
   .cal-celebrate-pop > * {
@@ -159,24 +147,84 @@ export function CelebrationStrip() {
 }
 
 const SWIRL_RINGS = [
-  { r: 36, width: 5, dash: "10 6", color: CELEBRATION_PALETTE[4], duration: "5s", reverse: false },
-  { r: 45, width: 5, dash: "18 8", color: CELEBRATION_PALETTE[0], duration: "7s", reverse: true },
-  { r: 54, width: 5, dash: "6 6", color: CELEBRATION_PALETTE[2], duration: "9s", reverse: false },
-  { r: 62, width: 3, dash: "24 10", color: CELEBRATION_PALETTE[5], duration: "12s", reverse: true },
+  { r: 36, width: 5, dash: "10 6", color: CELEBRATION_PALETTE[4], seconds: 5, reverse: false },
+  { r: 45, width: 5, dash: "18 8", color: CELEBRATION_PALETTE[0], seconds: 7, reverse: true },
+  { r: 54, width: 5, dash: "6 6", color: CELEBRATION_PALETTE[2], seconds: 9, reverse: false },
+  { r: 62, width: 3, dash: "24 10", color: CELEBRATION_PALETTE[5], seconds: 12, reverse: true },
 ];
 
-export function CelebrationCheckmark() {
+/** Seconds for the swirl to lose ~63% of its speed once the slowdown begins. */
+const SLOWDOWN_EASE_SECONDS = 3;
+/** Speed factor below which the swirl is treated as stopped. */
+const STOPPED_FACTOR = 0.003;
+
+/**
+ * Drives the swirl rings: full speed until `slowdownStart` seconds, then an exponential
+ * ease toward a stop. Rotation is integrated frame by frame, so speed changes never jump.
+ * Skipped entirely when the user prefers reduced motion.
+ */
+function useSwirlRotation(swirlSpeed: number, slowdownStart: number) {
+  const ringRefs = useRef<Array<SVGCircleElement | null>>([]);
+  const anglesRef = useRef<number[]>(SWIRL_RINGS.map(() => 0));
+  const speedRef = useRef(swirlSpeed);
+  speedRef.current = swirlSpeed;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const startDelay = Math.max(0, slowdownStart);
+    let frame = 0;
+    let startedAt: number | null = null;
+    let last: number | null = null;
+
+    const tick = (now: number) => {
+      if (startedAt === null) startedAt = now;
+      const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
+      last = now;
+      const elapsed = (now - startedAt) / 1000;
+      const factor = elapsed <= startDelay ? 1 : Math.exp(-(elapsed - startDelay) / SLOWDOWN_EASE_SECONDS);
+      const speed = Math.max(speedRef.current, 0) * factor;
+
+      SWIRL_RINGS.forEach((ring, i) => {
+        const degPerSecond = (360 / ring.seconds) * (ring.reverse ? -1 : 1);
+        anglesRef.current[i] = (anglesRef.current[i] + degPerSecond * speed * dt) % 360;
+        const el = ringRefs.current[i];
+        if (el) el.style.transform = `rotate(${anglesRef.current[i]}deg)`;
+      });
+
+      if (factor > STOPPED_FACTOR) frame = window.requestAnimationFrame(tick);
+    };
+
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [slowdownStart]);
+
+  return ringRefs;
+}
+
+export function CelebrationCheckmark({
+  swirlSpeed = 1,
+  slowdownStart = 5,
+  confettiCount = 0,
+}: {
+  swirlSpeed?: number;
+  slowdownStart?: number;
+  confettiCount?: number;
+}) {
+  const ringRefs = useSwirlRotation(swirlSpeed, slowdownStart);
   return (
-    <div className="relative mx-auto my-5 flex h-14 w-14 items-center justify-center">
+    <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
       <svg
         aria-hidden="true"
         viewBox="0 0 128 128"
-        className="cal-celebrate-swirl pointer-events-none absolute left-1/2 top-1/2 -ml-16 -mt-16 h-32 w-32">
-        {SWIRL_RINGS.map((ring) => (
+        className="cal-celebrate-swirl pointer-events-none absolute inset-0 h-40 w-40">
+        {SWIRL_RINGS.map((ring, i) => (
           <circle
             key={ring.r}
+            ref={(el) => {
+              ringRefs.current[i] = el;
+            }}
             className="cal-celebrate-ring"
-            data-reverse={ring.reverse}
             cx={64}
             cy={64}
             r={ring.r}
@@ -185,12 +233,11 @@ export function CelebrationCheckmark() {
             strokeWidth={ring.width}
             strokeDasharray={ring.dash}
             strokeLinecap="round"
-            style={{ "--celebrate-ring-duration": ring.duration } as CSSProperties}
           />
         ))}
       </svg>
-      <span className="cal-celebrate-badge relative flex h-14 w-14 items-center justify-center rounded-full">
-        <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
+      <span className="cal-celebrate-badge bg-semantic-success-emphasis relative flex h-16 w-16 items-center justify-center rounded-full">
+        <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" aria-hidden="true">
           <path
             className="cal-celebrate-check"
             d="M5 12.5l4.5 4.5L19 7.5"
@@ -201,6 +248,7 @@ export function CelebrationCheckmark() {
           />
         </svg>
       </span>
+      {confettiCount > 0 && <CelebrationConfetti count={confettiCount} />}
     </div>
   );
 }
@@ -213,14 +261,16 @@ const seeded = (i: number, salt: number) => {
 
 const CONFETTI_SHAPES = ["circle", "square", "bar", "triangle"] as const;
 
-/** Flat confetti shapes spiralling out from behind the checkmark. */
+/**
+ * Flat confetti shapes spiralling out from behind the checkmark. Render it inside the
+ * checkmark so the burst originates at its center; the card clips the overflow.
+ */
 export function CelebrationConfetti({ count }: { count: number }) {
   const pieces = Math.max(0, Math.min(80, Math.round(count)));
   if (!pieces) return null;
   return (
-    <div aria-hidden="true" className="cal-celebrate-confetti pointer-events-none absolute inset-0 overflow-hidden">
-      {/* Origin sits at the checkmark's center (sm card padding 32px + checkmark margin 20px + half its height 28px). */}
-      <div className="absolute left-1/2 top-[80px] h-0 w-0">
+    <div aria-hidden="true" className="cal-celebrate-confetti pointer-events-none absolute inset-0">
+      <div className="absolute left-1/2 top-1/2 h-0 w-0">
         {Array.from({ length: pieces }, (_, i) => {
           const size = 6 + seeded(i, 2) * 6;
           const shape = CONFETTI_SHAPES[i % CONFETTI_SHAPES.length];
@@ -272,13 +322,7 @@ const CHIP_TONES = {
   orange: "bg-visualization-6-subtle text-visualization-6",
 } as const;
 
-export function DetailChip({
-  tone,
-  children,
-}: {
-  tone: keyof typeof CHIP_TONES;
-  children: ReactNode;
-}) {
+export function DetailChip({ tone, children }: { tone: keyof typeof CHIP_TONES; children: ReactNode }) {
   return (
     <span
       className={classNames(
