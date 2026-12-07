@@ -5,6 +5,7 @@ import classNames from "classnames";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
@@ -61,6 +62,14 @@ import CancelBooking from "@calcom/web/components/booking/CancelBooking";
 import EventReservationSchema from "@calcom/web/components/schemas/EventReservationSchema";
 import { timeZone } from "@calcom/web/lib/clock";
 
+import {
+  CelebrationCheckmark,
+  CelebrationConfetti,
+  CelebrationStrip,
+  CelebrationStyles,
+  DetailChip,
+  getCelebrationVars,
+} from "../components/BookingCelebration";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
@@ -101,6 +110,29 @@ const useBrandColors = ({
 
 export default function Success(props: PageProps) {
   const { t } = useLocale();
+  const [accentColor, setAccentColor] = useState("#6634EF");
+  const [animationSpeed, setAnimationSpeed] = useState(1);
+  const [staggerDelay, setStaggerDelay] = useState(70);
+  const [confettiEnabled, setConfettiEnabled] = useState(true);
+  const [confettiCount, setConfettiCount] = useState(36);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="SourceRouteStory-main-0"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.accentColor === "string") setAccentColor(p.accentColor);
+      if (typeof p.animationSpeed === "number") setAnimationSpeed(p.animationSpeed);
+      if (typeof p.staggerDelay === "number") setStaggerDelay(p.staggerDelay);
+      if (typeof p.confettiEnabled === "boolean") setConfettiEnabled(p.confettiEnabled);
+      if (typeof p.confettiCount === "number") setConfettiCount(p.confettiCount);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
   const router = useRouter();
   const routerQuery = useRouterQuery();
   const pathname = usePathname();
@@ -371,6 +403,8 @@ export default function Success(props: PageProps) {
   const rescheduleProviderName = guessEventLocationType(rescheduleLocation)?.label;
   const isBookingInPast = new Date(bookingInfo.endTime) < new Date();
   const isReschedulable = !isCancelled;
+  const isCelebrating =
+    !isFeedbackMode && !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment;
 
   const bookingCancelledEventProps = {
     booking: bookingInfo,
@@ -497,14 +531,18 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "relative inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
+                style={getCelebrationVars({ accentColor, animationSpeed, staggerDelay })}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                <CelebrationStyles />
+                {isCelebrating && <CelebrationStrip />}
+                {isCelebrating && confettiEnabled && <CelebrationConfetti count={confettiCount} />}
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -521,6 +559,9 @@ export default function Success(props: PageProps) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={giphyImage} className="w-full rounded-lg" alt="Gif from Giphy" />
                       )}
+                      {isCelebrating && !isRoundRobin ? (
+                        <CelebrationCheckmark />
+                      ) : (
                       <div
                         className={classNames(
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
@@ -542,23 +583,29 @@ export default function Success(props: PageProps) {
                         )}
                         {isCancelled && <Icon name="x" className="h-5 w-5 text-red-600 dark:text-red-200" />}
                       </div>
+                      )}
                     </div>
-                    <div className="mb-8 mt-6 text-center last:mb-0">
+                    <div className="relative mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="cal-celebrate-fade text-emphasis text-2xl font-semibold leading-6"
+                        style={{ "--celebrate-base-delay": "300ms" } as CSSProperties}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
                       </h3>
 
-                      <div className="mt-3">
+                      <div
+                        className="cal-celebrate-fade mt-3"
+                        style={{ "--celebrate-base-delay": "400ms" } as CSSProperties}>
                         <p className="text-default">{getTitle()}</p>
                       </div>
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div
+                        className="cal-celebrate-stagger border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0"
+                        style={{ "--celebrate-base-delay": "450ms" } as CSSProperties}>
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -590,7 +637,9 @@ export default function Success(props: PageProps) {
                             </div>
                           </>
                         )}
-                        <div className="font-medium">{t("what")}</div>
+                        <div className="mb-6 font-medium">
+                          <DetailChip tone="purple">{t("what")}</DetailChip>
+                        </div>
                         <div
                           className="wrap-break-word col-span-2 mb-6 last:mb-0"
                           data-testid="booking-title">
@@ -600,7 +649,9 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </div>
-                        <div className="font-medium">{t("when")}</div>
+                        <div className="mb-6 font-medium">
+                          <DetailChip tone="blue">{t("when")}</DetailChip>
+                        </div>
                         <div className="col-span-2 mb-6 last:mb-0">
                           {reschedule && !!formerTime && (
                             <p className="line-through">
@@ -629,7 +680,9 @@ export default function Success(props: PageProps) {
                         </div>
                         {(bookingInfo?.user || bookingInfo?.attendees) && (
                           <>
-                            <div className="font-medium">{t("who")}</div>
+                            <div className="font-medium">
+                              <DetailChip tone="pink">{t("who")}</DetailChip>
+                            </div>
                             <div className="col-span-2 last:mb-0">
                               {bookingInfo?.user && (
                                 <div className="mb-3">
@@ -674,7 +727,9 @@ export default function Success(props: PageProps) {
                         )}
                         {locationToDisplay && !isCancelled && (
                           <>
-                            <div className="mt-3 font-medium">{t("where")}</div>
+                            <div className="mt-3 font-medium">
+                              <DetailChip tone="orange">{t("where")}</DetailChip>
+                            </div>
                             <div className="col-span-2 mt-3" data-testid="where">
                               {!rescheduleLocation || locationToDisplay === rescheduleLocationToDisplay ? (
                                 <DisplayLocation
@@ -956,7 +1011,9 @@ export default function Success(props: PageProps) {
                           <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
                             {t("add_to_calendar")}
                           </span>
-                          <div className="justify-left mt-1 flex text-left sm:mt-0">
+                          <div
+                            className="cal-celebrate-pop justify-left mt-1 flex text-left sm:mt-0"
+                            style={{ "--celebrate-base-delay": "900ms" } as CSSProperties}>
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
