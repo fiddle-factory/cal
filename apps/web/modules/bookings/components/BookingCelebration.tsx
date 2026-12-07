@@ -6,18 +6,26 @@ import type { CSSProperties, ReactNode } from "react";
  * Celebration visuals for the booking confirmation page: a flat color-band header,
  * a solid success-green checkmark with flat concentric rings swirling behind it, a spiral
  * burst of flat confetti shapes, and staggered entrance animations.
- * The swirl runs at full speed until `slowdownStart` seconds, then eases toward a stop.
- * Strictly flat: solid fills from the design-system visualization tokens, no gradients
- * or shadows. Accent color, speeds and stagger are CSS custom properties set on the card.
+ * The swirl runs at full speed until `slowdownStart` seconds, eases toward a stop, then
+ * the rings contract inward and settle into the checkmark.
+ * Strictly flat and restrained: a small coordinated palette of design-system tokens built
+ * around the success green (greens, ink, slate and one warm gold), no gradients or shadows. Accent color, speeds and stagger are CSS custom properties set on the card.
  */
 
+export const CELEBRATION_COLORS = {
+  green: "var(--cal-bg-semantic-success-emphasis)",
+  deepGreen: "var(--cal-text-semantic-success)",
+  ink: "var(--cal-bg-brand)",
+  slate: "var(--cal-border-emphasis)",
+  gold: "var(--cal-bg-visualization-5-emphasis)",
+} as const;
+
 export const CELEBRATION_PALETTE = [
-  "var(--cal-bg-visualization-1-emphasis)",
-  "var(--cal-bg-visualization-2-emphasis)",
-  "var(--cal-bg-visualization-3-emphasis)",
-  "var(--cal-bg-visualization-4-emphasis)",
-  "var(--cal-bg-visualization-5-emphasis)",
-  "var(--cal-bg-visualization-6-emphasis)",
+  CELEBRATION_COLORS.green,
+  CELEBRATION_COLORS.deepGreen,
+  CELEBRATION_COLORS.ink,
+  CELEBRATION_COLORS.slate,
+  CELEBRATION_COLORS.gold,
 ];
 
 export const getCelebrationVars = ({
@@ -139,7 +147,7 @@ export function CelebrationStrip() {
   return (
     <div aria-hidden="true" className="cal-celebrate-band absolute inset-x-0 top-0 flex h-1.5">
       <span className="flex-1" style={{ backgroundColor: "var(--celebrate-accent)" }} />
-      {CELEBRATION_PALETTE.map((color) => (
+      {[CELEBRATION_COLORS.deepGreen, CELEBRATION_COLORS.ink].map((color) => (
         <span key={color} className="flex-1" style={{ backgroundColor: color }} />
       ))}
     </div>
@@ -147,24 +155,34 @@ export function CelebrationStrip() {
 }
 
 const SWIRL_RINGS = [
-  { r: 36, width: 5, dash: "10 6", color: CELEBRATION_PALETTE[4], seconds: 5, reverse: false },
-  { r: 45, width: 5, dash: "18 8", color: CELEBRATION_PALETTE[0], seconds: 7, reverse: true },
-  { r: 54, width: 5, dash: "6 6", color: CELEBRATION_PALETTE[2], seconds: 9, reverse: false },
-  { r: 62, width: 3, dash: "24 10", color: CELEBRATION_PALETTE[5], seconds: 12, reverse: true },
+  { r: 36, width: 5, dash: "10 6", color: CELEBRATION_COLORS.green, seconds: 5, reverse: false },
+  { r: 45, width: 4, dash: "18 8", color: CELEBRATION_COLORS.deepGreen, seconds: 7, reverse: true },
+  { r: 54, width: 3, dash: "2 9", color: CELEBRATION_COLORS.gold, seconds: 9, reverse: false },
+  { r: 62, width: 2, dash: "24 10", color: CELEBRATION_COLORS.slate, seconds: 12, reverse: true },
 ];
 
 /** Seconds for the swirl to lose ~63% of its speed once the slowdown begins. */
 const SLOWDOWN_EASE_SECONDS = 3;
-/** Speed factor below which the swirl is treated as stopped. */
-const STOPPED_FACTOR = 0.003;
+/** Speed factor at which the swirl reads as stopped and the rings begin to settle. */
+const SETTLE_FACTOR = 0.06;
+/** How long each ring takes to contract into the checkmark, and the gap between rings. */
+const SETTLE_SECONDS = 1.1;
+const SETTLE_STAGGER_SECONDS = 0.14;
+/** Radius of the checkmark badge in the swirl's 128-unit view box (64px badge in a 160px box). */
+const BADGE_RADIUS = 25.6;
+
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 /**
  * Drives the swirl rings: full speed until `slowdownStart` seconds, then an exponential
- * ease toward a stop. Rotation is integrated frame by frame, so speed changes never jump.
- * Skipped entirely when the user prefers reduced motion.
+ * ease toward a stop. Once it reads as stopped, the rings contract inward (innermost first)
+ * and fade into the checkmark, which gives a small settle pulse. Rotation is integrated
+ * frame by frame, so speed changes never jump. Skipped entirely when the user prefers
+ * reduced motion, leaving the rings static.
  */
 function useSwirlRotation(swirlSpeed: number, slowdownStart: number) {
   const ringRefs = useRef<Array<SVGCircleElement | null>>([]);
+  const badgeRef = useRef<HTMLSpanElement | null>(null);
   const anglesRef = useRef<number[]>(SWIRL_RINGS.map(() => 0));
   const speedRef = useRef(swirlSpeed);
   speedRef.current = swirlSpeed;
@@ -173,9 +191,13 @@ function useSwirlRotation(swirlSpeed: number, slowdownStart: number) {
     if (typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const startDelay = Math.max(0, slowdownStart);
+    // The settle begins when the decaying speed factor drops to SETTLE_FACTOR.
+    const settleAt = startDelay + SLOWDOWN_EASE_SECONDS * Math.log(1 / SETTLE_FACTOR);
+    const settleEnd = settleAt + SETTLE_SECONDS + SETTLE_STAGGER_SECONDS * (SWIRL_RINGS.length - 1);
     let frame = 0;
     let startedAt: number | null = null;
     let last: number | null = null;
+    let pulsed = false;
 
     const tick = (now: number) => {
       if (startedAt === null) startedAt = now;
@@ -188,18 +210,37 @@ function useSwirlRotation(swirlSpeed: number, slowdownStart: number) {
       SWIRL_RINGS.forEach((ring, i) => {
         const degPerSecond = (360 / ring.seconds) * (ring.reverse ? -1 : 1);
         anglesRef.current[i] = (anglesRef.current[i] + degPerSecond * speed * dt) % 360;
+        const progress = easeInOutCubic(
+          Math.min(Math.max((elapsed - settleAt - SETTLE_STAGGER_SECONDS * i) / SETTLE_SECONDS, 0), 1)
+        );
+        const scale = 1 - progress * (1 - BADGE_RADIUS / ring.r);
         const el = ringRefs.current[i];
-        if (el) el.style.transform = `rotate(${anglesRef.current[i]}deg)`;
+        if (!el) return;
+        el.style.transform = `rotate(${anglesRef.current[i]}deg) scale(${scale})`;
+        el.style.opacity = String(1 - progress);
       });
 
-      if (factor > STOPPED_FACTOR) frame = window.requestAnimationFrame(tick);
+      if (!pulsed && elapsed >= settleEnd - SETTLE_SECONDS * 0.35) {
+        pulsed = true;
+        badgeRef.current?.animate?.(
+          [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }],
+          { duration: 420, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+        );
+      }
+
+      if (elapsed < settleEnd) frame = window.requestAnimationFrame(tick);
     };
 
     frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      ringRefs.current.forEach((el) => {
+        if (el) el.style.opacity = "";
+      });
+    };
   }, [slowdownStart]);
 
-  return ringRefs;
+  return { ringRefs, badgeRef };
 }
 
 export function CelebrationCheckmark({
@@ -211,7 +252,7 @@ export function CelebrationCheckmark({
   slowdownStart?: number;
   confettiCount?: number;
 }) {
-  const ringRefs = useSwirlRotation(swirlSpeed, slowdownStart);
+  const { ringRefs, badgeRef } = useSwirlRotation(swirlSpeed, slowdownStart);
   return (
     <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
       <svg
@@ -236,7 +277,9 @@ export function CelebrationCheckmark({
           />
         ))}
       </svg>
-      <span className="cal-celebrate-badge bg-semantic-success-emphasis relative flex h-16 w-16 items-center justify-center rounded-full">
+      <span
+        ref={badgeRef}
+        className="cal-celebrate-badge bg-semantic-success-emphasis relative flex h-16 w-16 items-center justify-center rounded-full">
         <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" aria-hidden="true">
           <path
             className="cal-celebrate-check"
@@ -275,7 +318,7 @@ export function CelebrationConfetti({ count }: { count: number }) {
           const size = 6 + seeded(i, 2) * 6;
           const shape = CONFETTI_SHAPES[i % CONFETTI_SHAPES.length];
           const color =
-            i % 7 === 0 ? "var(--celebrate-accent)" : CELEBRATION_PALETTE[i % CELEBRATION_PALETTE.length];
+            i % 5 === 0 ? "var(--celebrate-accent)" : CELEBRATION_PALETTE[i % CELEBRATION_PALETTE.length];
           const baseStyle = {
             "--celebrate-angle": `${Math.round((360 / pieces) * i + seeded(i, 1) * 20)}deg`,
             "--celebrate-turn": `${Math.round(200 + seeded(i, 3) * 160)}deg`,
@@ -315,11 +358,8 @@ export function CelebrationConfetti({ count }: { count: number }) {
 }
 
 const CHIP_TONES = {
-  pink: "bg-visualization-1-subtle text-visualization-1",
-  purple: "bg-visualization-2-subtle text-visualization-2",
-  blue: "bg-visualization-3-subtle text-visualization-3",
-  green: "bg-visualization-4-subtle text-visualization-4",
-  orange: "bg-visualization-6-subtle text-visualization-6",
+  success: "bg-semantic-success-subtle text-semantic-success",
+  neutral: "bg-subtle text-emphasis",
 } as const;
 
 export function DetailChip({ tone, children }: { tone: keyof typeof CHIP_TONES; children: ReactNode }) {

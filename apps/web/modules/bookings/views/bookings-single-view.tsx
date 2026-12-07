@@ -109,7 +109,7 @@ const useBrandColors = ({
 
 export default function Success(props: PageProps) {
   const { t } = useLocale();
-  const [accentColor, setAccentColor] = useState("#6634EF");
+  const [accentColor, setAccentColor] = useState("#19A974");
   const [animationSpeed, setAnimationSpeed] = useState(1);
   const [staggerDelay, setStaggerDelay] = useState(70);
   const [confettiEnabled, setConfettiEnabled] = useState(true);
@@ -660,7 +660,7 @@ export default function Success(props: PageProps) {
                           </>
                         )}
                         <div className="font-medium">
-                          <DetailChip tone="purple">{t("what")}</DetailChip>
+                          <DetailChip tone="success">{t("what")}</DetailChip>
                         </div>
                         <div
                           className="wrap-break-word col-span-2 font-medium text-emphasis"
@@ -672,7 +672,7 @@ export default function Success(props: PageProps) {
                             : eventName}
                         </div>
                         <div className="font-medium">
-                          <DetailChip tone="blue">{t("when")}</DetailChip>
+                          <DetailChip tone="success">{t("when")}</DetailChip>
                         </div>
                         <div className="col-span-2">
                           {reschedule && !!formerTime && (
@@ -703,7 +703,7 @@ export default function Success(props: PageProps) {
                         {(bookingInfo?.user || bookingInfo?.attendees) && (
                           <>
                             <div className="font-medium">
-                              <DetailChip tone="pink">{t("who")}</DetailChip>
+                              <DetailChip tone="success">{t("who")}</DetailChip>
                             </div>
                             <div className="col-span-2">
                               {bookingInfo?.user && (
@@ -750,7 +750,7 @@ export default function Success(props: PageProps) {
                         {locationToDisplay && !isCancelled && (
                           <>
                             <div className="font-medium">
-                              <DetailChip tone="orange">{t("where")}</DetailChip>
+                              <DetailChip tone="success">{t("where")}</DetailChip>
                             </div>
                             <div className="col-span-2" data-testid="where">
                               {!rescheduleLocation || locationToDisplay === rescheduleLocationToDisplay ? (
