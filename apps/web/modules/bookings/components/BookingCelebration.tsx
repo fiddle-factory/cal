@@ -2,10 +2,11 @@ import classNames from "classnames";
 import type { CSSProperties, ReactNode } from "react";
 
 /**
- * Celebration visuals for the booking confirmation page: gradient accent strip,
- * animated success checkmark, confetti burst and staggered entrance animations.
- * Colors come from the design-system visualization tokens; the accent color,
- * speed and stagger are driven by CSS custom properties set on the card.
+ * Celebration visuals for the booking confirmation page: a flat color-band header,
+ * a solid success checkmark with flat concentric rings swirling behind it, a spiral
+ * burst of flat confetti shapes, and staggered entrance animations.
+ * Strictly flat: solid fills from the design-system visualization tokens, no gradients
+ * or shadows. Accent color, speeds and stagger are CSS custom properties set on the card.
  */
 
 export const CELEBRATION_PALETTE = [
@@ -21,15 +22,19 @@ export const getCelebrationVars = ({
   accentColor,
   animationSpeed,
   staggerDelay,
+  swirlSpeed,
 }: {
   accentColor: string;
   animationSpeed: number;
   staggerDelay: number;
+  swirlSpeed: number;
 }) =>
   ({
     "--celebrate-accent": accentColor,
     "--celebrate-speed": String(Math.max(animationSpeed, 0.05)),
     "--celebrate-stagger": `${staggerDelay}ms`,
+    "--celebrate-swirl": String(Math.max(swirlSpeed, 0.05)),
+    "--celebrate-swirl-state": swirlSpeed <= 0 ? "paused" : "running",
   }) as CSSProperties;
 
 const MAX_STAGGERED_CHILDREN = 40;
@@ -52,35 +57,43 @@ const celebrationCss = `
 @keyframes cal-celebrate-draw {
   to { stroke-dashoffset: 0; }
 }
-@keyframes cal-celebrate-ring {
-  0% { opacity: 0.55; transform: scale(0.8); }
-  100% { opacity: 0; transform: scale(2.1); }
+@keyframes cal-celebrate-swirl-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-180deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
 }
-@keyframes cal-celebrate-confetti {
-  0% { opacity: 0; transform: translate3d(0, -12px, 0) rotate(0deg); }
-  10% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(var(--celebrate-drift), 260px, 0) rotate(var(--celebrate-spin)); }
+@keyframes cal-celebrate-spin {
+  to { transform: rotate(360deg); }
 }
-@keyframes cal-celebrate-shimmer {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
+@keyframes cal-celebrate-spin-reverse {
+  to { transform: rotate(-360deg); }
 }
-.cal-celebrate-strip {
-  background-image: linear-gradient(90deg, var(--celebrate-accent), ${CELEBRATION_PALETTE[0]}, ${CELEBRATION_PALETTE[5]}, ${CELEBRATION_PALETTE[4]}, ${CELEBRATION_PALETTE[2]}, var(--celebrate-accent));
-  background-size: 200% 100%;
-  animation: cal-celebrate-shimmer calc(6s / var(--celebrate-speed)) linear infinite;
+@keyframes cal-celebrate-spiral {
+  0% { opacity: 0; transform: rotate(var(--celebrate-angle)) translateX(0) rotate(0deg) scale(0.4); }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--celebrate-angle) + var(--celebrate-turn))) translateX(var(--celebrate-radius)) rotate(var(--celebrate-spin)) scale(1);
+  }
 }
-.cal-celebrate-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--celebrate-accent) 22%, transparent), transparent);
+.cal-celebrate-band {
+  animation: cal-celebrate-fade-up calc(500ms / var(--celebrate-speed)) ease-out both;
 }
 .cal-celebrate-badge {
-  background-image: linear-gradient(135deg, var(--celebrate-accent), ${CELEBRATION_PALETTE[0]});
-  box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--celebrate-accent) 55%, transparent);
+  background-color: var(--celebrate-accent);
   animation: cal-celebrate-pop-in calc(600ms / var(--celebrate-speed)) cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+.cal-celebrate-swirl {
+  animation: cal-celebrate-swirl-in calc(900ms / var(--celebrate-speed)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .cal-celebrate-ring {
-  border: 2px solid var(--celebrate-accent);
-  animation: cal-celebrate-ring calc(1100ms / var(--celebrate-speed)) ease-out calc(250ms / var(--celebrate-speed)) both;
+  transform-origin: 64px 64px;
+  transform-box: view-box;
+  animation: cal-celebrate-spin calc(var(--celebrate-ring-duration) / var(--celebrate-swirl)) linear infinite;
+  animation-play-state: var(--celebrate-swirl-state, running);
+}
+.cal-celebrate-ring[data-reverse="true"] {
+  animation-name: cal-celebrate-spin-reverse;
 }
 .cal-celebrate-check {
   stroke-dasharray: 24;
@@ -88,7 +101,7 @@ const celebrationCss = `
   animation: cal-celebrate-draw calc(450ms / var(--celebrate-speed)) ease-out calc(350ms / var(--celebrate-speed)) forwards;
 }
 .cal-celebrate-confetti-piece {
-  animation: cal-celebrate-confetti calc(var(--celebrate-duration) / var(--celebrate-speed)) cubic-bezier(0.2, 0.6, 0.4, 1) calc(var(--celebrate-delay) / var(--celebrate-speed)) both;
+  animation: cal-celebrate-spiral calc(var(--celebrate-duration) / var(--celebrate-speed)) cubic-bezier(0.2, 0.6, 0.4, 1) calc(var(--celebrate-delay) / var(--celebrate-speed)) both;
 }
 .cal-celebrate-fade {
   animation: cal-celebrate-fade-up calc(500ms / var(--celebrate-speed)) ease-out both;
@@ -110,8 +123,10 @@ const celebrationCss = `
 }
 ${staggerRules}
 @media (prefers-reduced-motion: reduce) {
-  .cal-celebrate-strip,
+  .cal-celebrate-band,
   .cal-celebrate-badge,
+  .cal-celebrate-swirl,
+  .cal-celebrate-ring,
   .cal-celebrate-fade,
   .cal-celebrate-stagger > *,
   .cal-celebrate-pop > * {
@@ -121,7 +136,6 @@ ${staggerRules}
     animation: none;
     stroke-dashoffset: 0;
   }
-  .cal-celebrate-ring,
   .cal-celebrate-confetti {
     display: none;
   }
@@ -132,15 +146,49 @@ export function CelebrationStyles() {
   return <style>{celebrationCss}</style>;
 }
 
+/** Flat header band made of solid color segments (no gradient). */
 export function CelebrationStrip() {
-  return <div aria-hidden="true" className="cal-celebrate-strip absolute inset-x-0 top-0 h-1.5" />;
+  return (
+    <div aria-hidden="true" className="cal-celebrate-band absolute inset-x-0 top-0 flex h-1.5">
+      <span className="flex-1" style={{ backgroundColor: "var(--celebrate-accent)" }} />
+      {CELEBRATION_PALETTE.map((color) => (
+        <span key={color} className="flex-1" style={{ backgroundColor: color }} />
+      ))}
+    </div>
+  );
 }
+
+const SWIRL_RINGS = [
+  { r: 36, width: 5, dash: "10 6", color: CELEBRATION_PALETTE[4], duration: "5s", reverse: false },
+  { r: 45, width: 5, dash: "18 8", color: CELEBRATION_PALETTE[0], duration: "7s", reverse: true },
+  { r: 54, width: 5, dash: "6 6", color: CELEBRATION_PALETTE[2], duration: "9s", reverse: false },
+  { r: 62, width: 3, dash: "24 10", color: CELEBRATION_PALETTE[5], duration: "12s", reverse: true },
+];
 
 export function CelebrationCheckmark() {
   return (
-    <div className="relative mx-auto flex h-14 w-14 items-center justify-center">
-      <span aria-hidden="true" className="cal-celebrate-glow absolute -inset-8 rounded-full" />
-      <span aria-hidden="true" className="cal-celebrate-ring absolute inset-0 rounded-full" />
+    <div className="relative mx-auto my-5 flex h-14 w-14 items-center justify-center">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 128 128"
+        className="cal-celebrate-swirl pointer-events-none absolute left-1/2 top-1/2 -ml-16 -mt-16 h-32 w-32">
+        {SWIRL_RINGS.map((ring) => (
+          <circle
+            key={ring.r}
+            className="cal-celebrate-ring"
+            data-reverse={ring.reverse}
+            cx={64}
+            cy={64}
+            r={ring.r}
+            fill="none"
+            stroke={ring.color}
+            strokeWidth={ring.width}
+            strokeDasharray={ring.dash}
+            strokeLinecap="round"
+            style={{ "--celebrate-ring-duration": ring.duration } as CSSProperties}
+          />
+        ))}
+      </svg>
       <span className="cal-celebrate-badge relative flex h-14 w-14 items-center justify-center rounded-full">
         <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
           <path
@@ -163,37 +211,55 @@ const seeded = (i: number, salt: number) => {
   return x - Math.floor(x);
 };
 
+const CONFETTI_SHAPES = ["circle", "square", "bar", "triangle"] as const;
+
+/** Flat confetti shapes spiralling out from behind the checkmark. */
 export function CelebrationConfetti({ count }: { count: number }) {
   const pieces = Math.max(0, Math.min(80, Math.round(count)));
   if (!pieces) return null;
   return (
-    <div
-      aria-hidden="true"
-      className="cal-celebrate-confetti pointer-events-none absolute inset-x-0 top-0 h-72 overflow-hidden">
-      {Array.from({ length: pieces }, (_, i) => {
-        const left = seeded(i, 1) * 100;
-        const size = 5 + seeded(i, 2) * 5;
-        const isCircle = seeded(i, 3) > 0.6;
-        const color = i % 7 === 0 ? "var(--celebrate-accent)" : CELEBRATION_PALETTE[i % CELEBRATION_PALETTE.length];
-        return (
-          <span
-            key={i}
-            className={classNames("cal-celebrate-confetti-piece absolute top-0", isCircle && "rounded-full")}
-            style={
-              {
-                left: `${left}%`,
-                width: size,
-                height: isCircle ? size : size * 1.8,
-                backgroundColor: color,
-                "--celebrate-drift": `${(seeded(i, 4) - 0.5) * 80}px`,
-                "--celebrate-spin": `${(seeded(i, 5) - 0.5) * 900}deg`,
-                "--celebrate-delay": `${Math.round(seeded(i, 6) * 500)}ms`,
-                "--celebrate-duration": `${Math.round(1600 + seeded(i, 7) * 1200)}ms`,
-              } as CSSProperties
-            }
-          />
-        );
-      })}
+    <div aria-hidden="true" className="cal-celebrate-confetti pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Origin sits at the checkmark's center (sm card padding 32px + checkmark margin 20px + half its height 28px). */}
+      <div className="absolute left-1/2 top-[80px] h-0 w-0">
+        {Array.from({ length: pieces }, (_, i) => {
+          const size = 6 + seeded(i, 2) * 6;
+          const shape = CONFETTI_SHAPES[i % CONFETTI_SHAPES.length];
+          const color =
+            i % 7 === 0 ? "var(--celebrate-accent)" : CELEBRATION_PALETTE[i % CELEBRATION_PALETTE.length];
+          const baseStyle = {
+            "--celebrate-angle": `${Math.round((360 / pieces) * i + seeded(i, 1) * 20)}deg`,
+            "--celebrate-turn": `${Math.round(200 + seeded(i, 3) * 160)}deg`,
+            "--celebrate-radius": `${Math.round(120 + seeded(i, 4) * 200)}px`,
+            "--celebrate-spin": `${Math.round((seeded(i, 5) - 0.5) * 1080)}deg`,
+            "--celebrate-delay": `${Math.round(seeded(i, 6) * 400)}ms`,
+            "--celebrate-duration": `${Math.round(1800 + seeded(i, 7) * 1200)}ms`,
+          } as CSSProperties;
+          const shapeStyle: CSSProperties =
+            shape === "triangle"
+              ? {
+                  width: 0,
+                  height: 0,
+                  borderLeft: `${size / 2}px solid transparent`,
+                  borderRight: `${size / 2}px solid transparent`,
+                  borderBottom: `${size}px solid ${color}`,
+                }
+              : {
+                  width: shape === "bar" ? size * 0.5 : size,
+                  height: shape === "bar" ? size * 1.8 : size,
+                  backgroundColor: color,
+                };
+          return (
+            <span
+              key={i}
+              className={classNames(
+                "cal-celebrate-confetti-piece absolute left-0 top-0",
+                shape === "circle" && "rounded-full"
+              )}
+              style={{ ...baseStyle, ...shapeStyle }}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

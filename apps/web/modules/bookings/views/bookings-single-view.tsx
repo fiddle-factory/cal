@@ -115,6 +115,7 @@ export default function Success(props: PageProps) {
   const [staggerDelay, setStaggerDelay] = useState(70);
   const [confettiEnabled, setConfettiEnabled] = useState(true);
   const [confettiCount, setConfettiCount] = useState(36);
+  const [swirlSpeed, setSwirlSpeed] = useState(1);
 
   // geneditor-listener-start
   useEffect(() => {
@@ -127,6 +128,7 @@ export default function Success(props: PageProps) {
       if (typeof p.staggerDelay === "number") setStaggerDelay(p.staggerDelay);
       if (typeof p.confettiEnabled === "boolean") setConfettiEnabled(p.confettiEnabled);
       if (typeof p.confettiCount === "number") setConfettiCount(p.confettiCount);
+      if (typeof p.swirlSpeed === "number") setSwirlSpeed(p.swirlSpeed);
     };
     el.addEventListener("animation:update", handler);
     return () => el.removeEventListener("animation:update", handler);
@@ -536,7 +538,7 @@ export default function Success(props: PageProps) {
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
-                style={getCelebrationVars({ accentColor, animationSpeed, staggerDelay })}
+                style={getCelebrationVars({ accentColor, animationSpeed, staggerDelay, swirlSpeed })}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
