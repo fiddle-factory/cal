@@ -64,6 +64,44 @@ import { timeZone } from "@calcom/web/lib/clock";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
+const SUCCESS_PULSE_CONFIG_ID = "SourceRouteStory-main-0";
+
+function SuccessCheckPulse() {
+  // green-600, the same success green as the tick icon
+  const [pulseColor, setPulseColor] = useState("#16a34a");
+  const [pulseDuration, setPulseDuration] = useState(2);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector(`[data-config-id="${SUCCESS_PULSE_CONFIG_ID}"]`);
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.pulseColor === "string") setPulseColor(p.pulseColor);
+      if (typeof p.pulseDuration === "number") setPulseDuration(p.pulseDuration);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  return (
+    <span className="relative flex h-5 w-5 items-center justify-center">
+      <style>{`@keyframes cal-success-pulse{0%{transform:scale(0.85);opacity:0.5}80%,100%{transform:scale(1.7);opacity:0}}`}</style>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute rounded-full motion-reduce:hidden"
+        style={{
+          inset: "-0.875rem",
+          backgroundColor: pulseColor,
+          animation: `cal-success-pulse ${pulseDuration}s cubic-bezier(0, 0, 0.2, 1) infinite`,
+        }}
+      />
+      <Icon name="check" className="relative h-5 w-5 text-green-600 dark:text-green-400" />
+    </span>
+  );
+}
+
 const stringToBoolean = z
   .string()
   .optional()
@@ -535,7 +573,7 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <SuccessCheckPulse />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
