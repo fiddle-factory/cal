@@ -544,6 +544,14 @@ export default function Success(props: PageProps) {
                       </div>
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/booking-confirmation.gif"
+                        width={240}
+                        height={160}
+                        className="mx-auto mb-6 rounded-lg"
+                        alt="Animated booking confirmation illustration"
+                      />
                       <h3
                         className="text-emphasis text-2xl font-semibold leading-6"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
