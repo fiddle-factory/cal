@@ -204,6 +204,21 @@ export default function Success(props: PageProps) {
   const defaultRating = validateRating(rating);
   const [rateValue, setRateValue] = useState<number>(defaultRating);
   const [isFeedbackSubmitted, setIsFeedbackSubmitted] = useState(false);
+  // null keeps the computed subtitle; a string overrides it
+  const [subtitleText, setSubtitleText] = useState<string | null>(null);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="SourceRouteStory-main-0"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.subtitleText === "string") setSubtitleText(p.subtitleText);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
 
   const mutation = trpc.viewer.public.submitRating.useMutation({
     onSuccess: async () => {
@@ -552,7 +567,7 @@ export default function Success(props: PageProps) {
                       </h3>
 
                       <div className="mt-3">
-                        <p className="text-default">{getTitle()}</p>
+                        <p className="text-default">{subtitleText ?? getTitle()}</p>
                       </div>
                       {props.paymentStatus &&
                         (bookingInfo.status === BookingStatus.CANCELLED ||
