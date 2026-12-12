@@ -205,7 +205,7 @@ export default function Success(props: PageProps) {
   const [rateValue, setRateValue] = useState<number>(defaultRating);
   const [isFeedbackSubmitted, setIsFeedbackSubmitted] = useState(false);
   // null keeps the computed subtitle; a string overrides it
-  const [subtitleText, setSubtitleText] = useState<string | null>(null);
+  const [subtitleText, setSubtitleText] = useState<string | null>("QA draft subtitle 1212");
 
   // geneditor-listener-start
   useEffect(() => {
@@ -466,7 +466,7 @@ export default function Success(props: PageProps) {
       return t("event_is_in_the_past");
     }
 
-    return isRecurringBooking ? t("meeting_is_scheduled_recurring") : "Booked QA 1212";
+    return isRecurringBooking ? t("meeting_is_scheduled_recurring") : "Booked QA 1212 manual";
   })();
 
   return (
