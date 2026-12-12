@@ -263,7 +263,7 @@ export const BookEventForm = ({
                   : renderConfirmNotVerifyEmailButtonCond
                   ? isPaidEvent
                     ? t("pay_and_book")
-                    : t("confirm")
+                    : "Confirm QA 1212"
                   : t("verify_email_button")}
               </Button>
             </>
