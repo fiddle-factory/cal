@@ -254,7 +254,8 @@ export const BookEventForm = ({
                   loadingStates.creatingRecurringBooking ||
                   isVerificationCodeSending
                 }
-                className={classNames?.confirmButton}
+                size="lg"
+                className={`min-w-32 justify-center font-semibold shadow-sm ${classNames?.confirmButton ?? ""}`}
                 data-testid={
                   rescheduleUid && bookingData ? "confirm-reschedule-button" : "confirm-book-button"
                 }>
