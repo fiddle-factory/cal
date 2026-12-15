@@ -16,10 +16,12 @@ type LegendItem = {
 };
 
 export type LegendSize = "sm" | "default";
+export type LegendVariant = "pill" | "dot";
 
 export function ChartCard({
   legend,
   legendSize,
+  legendVariant,
   enabledLegend,
   onSeriesToggle,
   isPending,
@@ -28,6 +30,7 @@ export function ChartCard({
 }: Omit<PanelCardProps, 'children'> & {
   legend?: Array<LegendItem>;
   legendSize?: LegendSize;
+  legendVariant?: LegendVariant;
   enabledLegend?: Array<LegendItem>;
   onSeriesToggle?: (label: string) => void;
   isPending?: boolean;
@@ -36,7 +39,11 @@ export function ChartCard({
 }) {
   const legendComponent =
     legend && legend.length > 0 ? (
-      <Legend items={legend} size={legendSize} enabledItems={enabledLegend} onItemToggle={onSeriesToggle} />
+      legendVariant === "dot" ? (
+        <DotLegend items={legend} enabledItems={enabledLegend} onItemToggle={onSeriesToggle} />
+      ) : (
+        <Legend items={legend} size={legendSize} enabledItems={enabledLegend} onItemToggle={onSeriesToggle} />
+      )
     ) : null;
 
   // Generate a chart ID from the title for testing purposes
@@ -103,6 +110,53 @@ export function ChartCardItem({
       )}>
       <div className="grow text-sm font-medium">{children}</div>
       {count !== undefined && <div className="text-sm font-medium">{count}</div>}
+    </div>
+  );
+}
+
+function DotLegend({
+  items,
+  enabledItems,
+  onItemToggle,
+}: {
+  items: LegendItem[];
+  enabledItems?: LegendItem[];
+  onItemToggle?: (label: string) => void;
+}) {
+  const enabledSet = useMemo(() => new Set((enabledItems ?? []).map((i) => i.label)), [enabledItems]);
+  const isClickable = Boolean(onItemToggle);
+
+  return (
+    <div className="flex items-center gap-1">
+      {items.map((item) => {
+        const isEnabled = enabledItems ? enabledSet.has(item.label) : true;
+
+        return (
+          <button
+            key={item.label}
+            type="button"
+            className={classNames(
+              "flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 transition-opacity",
+              isClickable && "hover:bg-subtle cursor-pointer",
+              !isEnabled && "opacity-40"
+            )}
+            aria-pressed={isClickable ? isEnabled : undefined}
+            aria-label={`Toggle ${item.label}`}
+            disabled={!isClickable}
+            onClick={isClickable ? () => onItemToggle?.(item.label) : undefined}>
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{
+                backgroundColor: isEnabled ? item.color : "transparent",
+                boxShadow: `0 0 0 1.5px ${item.color}`,
+              }}
+            />
+            <span className="text-subtle whitespace-nowrap text-xs font-medium leading-none">
+              {item.label}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
