@@ -99,8 +99,40 @@ const useBrandColors = ({
   useCalcomTheme(brandTheme);
 };
 
-export default function Success(props: PageProps) {
+const HollySprig = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path
+      d="M30 30C24 22 14 20 6 24c4 2 5 6 3 9 5-1 8 2 8 6 3-4 8-5 13-9z"
+      className="fill-green-800"
+    />
+    <path
+      d="M34 30c2-9 10-17 19-18-2 3-1 7 2 9-5 1-6 5-5 9-4-3-9-3-16 0z"
+      className="fill-green-700"
+    />
+    <path d="M30 30c3-1 5-1 8 1" className="stroke-green-900" strokeWidth="1.5" strokeLinecap="round" />
+    <circle cx="30" cy="34" r="4.5" className="fill-red-700" />
+    <circle cx="37.5" cy="35" r="4" className="fill-red-600" />
+    <circle cx="33" cy="40.5" r="4" className="fill-red-800" />
+    <circle cx="28.8" cy="32.6" r="1.2" className="fill-white/70" />
+  </svg>
+);
+
+const OrnamentDivider = () => (
+  <div className="mt-3 flex items-center justify-center gap-2" aria-hidden="true">
+    <span className="h-px w-10 bg-green-800/40" />
+    <span className="h-1.5 w-1.5 rounded-full bg-green-800" />
+    <span className="h-2.5 w-2.5 rounded-full bg-red-700 ring-2 ring-amber-200" />
+    <span className="h-1.5 w-1.5 rounded-full bg-green-800" />
+    <span className="h-px w-10 bg-green-800/40" />
+  </div>
+);
+
+export default function Success(props: PageProps & { seasonalTheme?: "christmas" }) {
   const { t } = useLocale();
+  const isChristmas = props.seasonalTheme === "christmas";
+  const calendarLinkTone = isChristmas
+    ? "border-green-800/40 text-green-900 transition hover:bg-red-50 hover:text-red-800"
+    : "border-subtle text-default";
   const router = useRouter();
   const routerQuery = useRouterQuery();
   const pathname = usePathname();
@@ -455,7 +487,9 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={classNames(isEmbed ? "" : "h-screen", isChristmas && "overflow-y-auto bg-amber-50")}
+      data-testid="success-page">
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -499,12 +533,25 @@ export default function Success(props: PageProps) {
                 className={classNames(
                   "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
+                    (isChristmas
+                      ? " relative border-2 border-red-800 bg-white shadow-lg shadow-red-900/10"
+                      : " bg-default dark:bg-cal-muted border-booker border-booker-width"),
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {isChristmas && (
+                  <>
+                    <div
+                      className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-red-700 via-green-800 to-red-700"
+                      aria-hidden="true"
+                    />
+                    <HollySprig className="pointer-events-none absolute -left-1 top-2 h-14 w-14 -rotate-12" />
+                    <HollySprig className="pointer-events-none absolute -right-1 top-2 h-14 w-14 -scale-x-100 rotate-12" />
+                    <HollySprig className="pointer-events-none absolute -bottom-1 -right-1 h-12 w-12 rotate-180 opacity-80" />
+                  </>
+                )}
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -527,7 +574,9 @@ export default function Success(props: PageProps) {
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? isChristmas
+                              ? "bg-green-800 ring-4 ring-red-700/20"
+                              : "bg-cal-success"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +584,13 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon
+                            name="check"
+                            className={classNames(
+                              "h-5 w-5",
+                              isChristmas ? "text-amber-50" : "text-green-600 dark:text-green-400"
+                            )}
+                          />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -545,11 +600,16 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className={classNames(
+                          isChristmas
+                            ? "font-heading text-3xl leading-8 tracking-tight text-red-800"
+                            : "text-emphasis text-2xl font-semibold leading-6"
+                        )}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
                       </h3>
+                      {isChristmas && <OrnamentDivider />}
 
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
@@ -558,7 +618,11 @@ export default function Success(props: PageProps) {
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div
+                        className={classNames(
+                          isChristmas ? "border-dashed border-red-200" : "border-subtle",
+                          "text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0"
+                        )}>
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -951,16 +1015,23 @@ export default function Success(props: PageProps) {
                     )}
                     {!needsConfirmation && !isCancellationMode && isReschedulable && !!calculatedDuration && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className={classNames(isChristmas ? "border-red-200" : "border-subtle", "mt-8")} />
                         <div className="text-default align-center flex flex-row justify-center pt-8">
-                          <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
+                          <span
+                            className={classNames(
+                              isChristmas ? "text-green-900" : "text-default",
+                              "flex self-center font-medium ltr:mr-2 rtl:ml-2 "
+                            )}>
                             {t("add_to_calendar")}
                           </span>
                           <div className="justify-left mt-1 flex text-left sm:mt-0">
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className={classNames(
+                                  calendarLinkTone,
+                                  "h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                )}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +1046,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className={classNames(calendarLinkTone, "mx-2 h-10 w-10 rounded-sm border px-3 py-2")}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +1061,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className={classNames(calendarLinkTone, "mx-2 h-10 w-10 rounded-sm border px-3 py-2")}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1076,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className={classNames(calendarLinkTone, "mx-2 h-10 w-10 rounded-sm border px-3 py-2")}
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
