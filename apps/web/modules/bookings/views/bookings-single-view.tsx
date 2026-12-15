@@ -5,6 +5,7 @@ import classNames from "classnames";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
@@ -63,6 +64,67 @@ import { timeZone } from "@calcom/web/lib/clock";
 
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
+
+const SNOWFLAKE_SEEDS = Array.from({ length: 60 }, (_, i) => ({
+  left: (i * 37) % 100,
+  size: 3 + ((i * 7) % 5),
+  delay: -((i * 13) % 20),
+  drift: ((i % 5) - 2) * 12,
+  durationFactor: 0.75 + ((i * 11) % 6) / 10,
+}));
+
+function WinterSnowfall() {
+  const [snowColor, setSnowColor] = useState("#ffffff");
+  const [snowOpacity, setSnowOpacity] = useState(0.85);
+  const [fallDuration, setFallDuration] = useState(14);
+  const [flakeCount, setFlakeCount] = useState(45);
+  const [snowEnabled, setSnowEnabled] = useState(true);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="WinterSnowfall-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.snowColor === "string") setSnowColor(p.snowColor);
+      if (typeof p.snowOpacity === "number") setSnowOpacity(p.snowOpacity);
+      if (typeof p.fallDuration === "number") setFallDuration(p.fallDuration);
+      if (typeof p.flakeCount === "number") setFlakeCount(p.flakeCount);
+      if (typeof p.snowEnabled === "boolean") setSnowEnabled(p.snowEnabled);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  return (
+    <div
+      data-config-id="WinterSnowfall-controls"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <style>{`@keyframes cal-winter-snowfall{0%{transform:translate3d(0,-10vh,0)}100%{transform:translate3d(var(--snow-drift),110vh,0)}}@media (prefers-reduced-motion: reduce){.cal-winter-flake{animation:none!important}}`}</style>
+      {snowEnabled &&
+        SNOWFLAKE_SEEDS.slice(0, flakeCount).map((flake, i) => (
+          <span
+            key={i}
+            className="cal-winter-flake absolute top-0 rounded-full"
+            style={
+              {
+                left: `${flake.left}%`,
+                width: flake.size,
+                height: flake.size,
+                backgroundColor: snowColor,
+                opacity: snowOpacity,
+                boxShadow: `0 0 6px ${snowColor}`,
+                "--snow-drift": `${flake.drift}px`,
+                animation: `cal-winter-snowfall ${fallDuration * flake.durationFactor}s linear ${flake.delay}s infinite`,
+              } as CSSProperties
+            }
+          />
+        ))}
+    </div>
+  );
+}
 
 const stringToBoolean = z
   .string()
@@ -455,7 +517,13 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={classNames(
+        "relative isolate overflow-hidden bg-gradient-to-b from-sky-100 via-blue-50 to-white dark:from-slate-900 dark:via-sky-950 dark:to-slate-900",
+        isEmbed ? "" : "h-screen"
+      )}
+      data-testid="success-page">
+      <WinterSnowfall />
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -482,7 +550,12 @@ export default function Success(props: PageProps) {
       <BookingPageTagManager
         eventType={{ ...eventType, metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata) }}
       />
-      <main className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "" : "max-w-3xl")}>
+      <main
+        className={classNames(
+          "relative z-10",
+          shouldAlignCentrally ? "mx-auto" : "",
+          isEmbed ? "" : "max-w-3xl"
+        )}>
         <div className={classNames("overflow-y-auto", isEmbed ? "" : "z-50 ")}>
           <div
             className={classNames(
@@ -499,7 +572,7 @@ export default function Success(props: PageProps) {
                 className={classNames(
                   "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
+                    " bg-default dark:bg-cal-muted border-booker-width border-sky-200 shadow-[0_0_0_6px_rgba(255,255,255,0.7),0_0_40px_rgba(125,211,252,0.55)] dark:border-sky-800",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
                 role="dialog"
@@ -524,10 +597,11 @@ export default function Success(props: PageProps) {
                       <div
                         className={classNames(
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
-                          isRoundRobin &&
-                            "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
+                          isRoundRobin
+                            ? "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8"
+                            : "relative",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "bg-sky-100 ring-4 ring-sky-50 dark:bg-sky-900 dark:ring-sky-950"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +609,14 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <>
+                            <Icon name="check" className="h-5 w-5 text-sky-600 dark:text-sky-300" />
+                            <Icon
+                              name="sparkles"
+                              aria-hidden="true"
+                              className="absolute -right-3 -top-2 h-4 w-4 text-sky-400 dark:text-sky-200"
+                            />
+                          </>
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -960,7 +1041,7 @@ export default function Success(props: PageProps) {
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className="text-default h-10 w-10 rounded-sm border border-sky-200 px-3 py-2 transition hover:bg-sky-50 dark:border-sky-800 dark:hover:bg-sky-950 ltr:mr-2 rtl:ml-2"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +1056,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-sm border border-sky-200 px-3 py-2 transition hover:bg-sky-50 dark:border-sky-800 dark:hover:bg-sky-950"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +1071,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-sm border border-sky-200 px-3 py-2 transition hover:bg-sky-50 dark:border-sky-800 dark:hover:bg-sky-950"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1086,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="text-default mx-2 h-10 w-10 rounded-sm border border-sky-200 px-3 py-2 transition hover:bg-sky-50 dark:border-sky-800 dark:hover:bg-sky-950"
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
