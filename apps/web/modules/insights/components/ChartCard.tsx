@@ -176,7 +176,7 @@ function Legend({
   const isClickable = Boolean(onItemToggle);
 
   return (
-    <div className="bg-default flex items-center gap-2 rounded-lg px-1.5 py-1">
+    <div className="flex items-center gap-2">
       {items.map((item, index) => {
         const isEnabled = enabledItems ? enabledSet.has(item.label) : true;
 
