@@ -99,7 +99,29 @@ const useBrandColors = ({
   useCalcomTheme(brandTheme);
 };
 
-export default function Success(props: PageProps) {
+const HollySprig = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
+    <path
+      d="M16 17c-2-5-7-8-13-7 2 1 2 3 1 4 2 0 3 2 2 3 2-1 4 0 4 2 1-2 4-2 6-2z"
+      className="fill-green-700 dark:fill-green-500"
+    />
+    <path
+      d="M16 17c2-5 7-8 13-7-2 1-2 3-1 4-2 0-3 2-2 3-2-1-4 0-4 2-1-2-4-2-6-2z"
+      className="fill-green-600 dark:fill-green-400"
+    />
+    <circle cx="13.5" cy="19.5" r="2.5" className="fill-red-600" />
+    <circle cx="18.5" cy="19.5" r="2.5" className="fill-red-600" />
+    <circle cx="16" cy="22.5" r="2.5" className="fill-red-700" />
+  </svg>
+);
+
+type SuccessProps = PageProps & {
+  /** Optional seasonal styling for the confirmation card. */
+  seasonalTheme?: "christmas";
+};
+
+export default function Success(props: SuccessProps) {
+  const isChristmas = props.seasonalTheme === "christmas";
   const { t } = useLocale();
   const router = useRouter();
   const routerQuery = useRouterQuery();
@@ -500,11 +522,24 @@ export default function Success(props: PageProps) {
                   "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle",
+                  isChristmas && "relative border-2 border-red-600/40 dark:border-red-400/40"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {isChristmas && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[repeating-linear-gradient(135deg,#dc2626_0_12px,#ffffff_12px_18px,#15803d_18px_30px,#ffffff_30px_36px)]"
+                    />
+                    <HollySprig className="pointer-events-none absolute left-2 top-3 h-9 w-9 -rotate-[20deg]" />
+                    <HollySprig className="pointer-events-none absolute right-2 top-3 h-9 w-9 rotate-[20deg] -scale-x-100" />
+                    <HollySprig className="pointer-events-none absolute bottom-2 left-2 h-7 w-7 rotate-[200deg] -scale-x-100 opacity-80" />
+                    <HollySprig className="pointer-events-none absolute bottom-2 right-2 h-7 w-7 rotate-[160deg] opacity-80" />
+                  </>
+                )}
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -527,7 +562,9 @@ export default function Success(props: PageProps) {
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? isChristmas
+                              ? "relative bg-green-700 ring-4 ring-red-600/20 dark:bg-green-600"
+                              : "bg-cal-success"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,8 +572,21 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon
+                            name="check"
+                            className={classNames(
+                              "h-5 w-5",
+                              isChristmas ? "text-white" : "text-green-600 dark:text-green-400"
+                            )}
+                          />
                         )}
+                        {isChristmas &&
+                          !giphyImage &&
+                          !needsConfirmation &&
+                          !isAwaitingPayment &&
+                          isReschedulable && (
+                            <HollySprig className="absolute -right-3 -top-3 h-7 w-7 rotate-12" />
+                          )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
                         )}
@@ -545,11 +595,21 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className={classNames(
+                          "text-2xl font-semibold leading-6",
+                          isChristmas ? "text-red-700 dark:text-red-400" : "text-emphasis"
+                        )}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
                       </h3>
+                      {isChristmas && (
+                        <div aria-hidden="true" className="mt-3 flex items-center justify-center gap-2">
+                          <span className="h-px w-10 bg-green-700/40" />
+                          <HollySprig className="h-5 w-5" />
+                          <span className="h-px w-10 bg-green-700/40" />
+                        </div>
+                      )}
 
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
@@ -883,7 +943,10 @@ export default function Success(props: PageProps) {
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
                                           }`}
-                                          className="underline"
+                                          className={classNames(
+                                            "underline",
+                                            isChristmas && "text-green-700 dark:text-green-400"
+                                          )}
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -897,7 +960,8 @@ export default function Success(props: PageProps) {
                                     <button
                                       data-testid="cancel"
                                       className={classNames(
-                                        "text-default underline",
+                                        "underline",
+                                        isChristmas ? "text-red-700 dark:text-red-400" : "text-default",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
                                       onClick={() => setIsCancellationMode(true)}>
