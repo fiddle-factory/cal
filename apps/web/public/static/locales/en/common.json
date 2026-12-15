@@ -449,6 +449,7 @@
   "booking_submitted": "Your booking has been submitted",
   "booking_submitted_recurring": "Your recurring meeting has been submitted",
   "booking_confirmed": "Your booking has been confirmed",
+  "festive_booking_greeting": "Warm wishes for a merry and bright holiday season",
   "booking_confirmed_recurring": "Your recurring meeting has been confirmed",
   "warning_recurring_event_payment": "Payments are not supported with Recurring Events yet",
   "warning_payment_recurring_event": "Recurring events are not supported with Payments yet",

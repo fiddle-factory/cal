@@ -33,6 +33,7 @@ import { formatToLocalizedDate, formatToLocalizedTime, formatToLocalizedTimezone
 import useGetBrandingColours from "@calcom/lib/getBrandColours";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
+import { FESTIVE_GOLD, FairyLights, festiveThemeStyle } from "@calcom/web/modules/bookings/components/FestiveBookingTheme";
 import { useRouterQuery } from "@calcom/lib/hooks/useRouterQuery";
 import useTheme from "@calcom/lib/hooks/useTheme";
 import isSmsCalEmail from "@calcom/lib/isSmsCalEmail";
@@ -99,7 +100,8 @@ const useBrandColors = ({
   useCalcomTheme(brandTheme);
 };
 
-export default function Success(props: PageProps) {
+export default function Success(props: PageProps & { festiveTheme?: boolean }) {
+  const isFestive = !!props.festiveTheme;
   const { t } = useLocale();
   const router = useRouter();
   const routerQuery = useRouterQuery();
@@ -455,7 +457,10 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={isEmbed ? "" : "h-screen"}
+      data-testid="success-page"
+      style={isFestive ? festiveThemeStyle : undefined}>
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -505,6 +510,7 @@ export default function Success(props: PageProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {isFestive && <FairyLights />}
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -550,6 +556,13 @@ export default function Success(props: PageProps) {
                         id="modal-headline">
                         {successPageHeadline}
                       </h3>
+                      {isFestive && (
+                        <p
+                          className="mt-3 text-sm font-medium italic tracking-wide"
+                          style={{ color: FESTIVE_GOLD }}>
+                          ✦ {t("festive_booking_greeting")} ✦
+                        </p>
+                      )}
 
                       <div className="mt-3">
                         <p className="text-default">{getTitle()}</p>
