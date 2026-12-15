@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
 
@@ -455,7 +456,10 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={isEmbed ? "" : "h-screen"}
+      style={isEmbed || isBackgroundTransparent ? undefined : { backgroundColor: GIFT_CREAM_BACKGROUND }}
+      data-testid="success-page">
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -495,16 +499,13 @@ export default function Success(props: PageProps) {
                 isEmbed ? "" : " inset-0"
               )}
               aria-hidden="true">
-              <div
+              <GiftWrapCard
+                isBackgroundTransparent={isBackgroundTransparent}
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
-                  !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
-                )}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="modal-headline">
+                  "relative inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  !isBackgroundTransparent && " bg-default dark:bg-cal-muted",
+                  "px-8 pb-4 pt-20 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-20 sm:align-middle"
+                )}>
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -546,6 +547,7 @@ export default function Success(props: PageProps) {
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
                         className="text-emphasis text-2xl font-semibold leading-6"
+                        style={{ color: GIFT_CRANBERRY }}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -1121,7 +1123,7 @@ export default function Success(props: PageProps) {
                       </div>
                     </>
                   ))}
-              </div>
+              </GiftWrapCard>
               {isGmail && !isFeedbackMode && (
                 <Alert
                   className="main -mb-20 mt-4 inline-block ltr:text-left rtl:text-right sm:-mt-4 sm:mb-4 sm:w-full sm:max-w-xl sm:align-middle"
@@ -1151,6 +1153,132 @@ export default function Success(props: PageProps) {
     </div>
   );
 }
+
+const GIFT_CREAM_BACKGROUND = "#FBF4E6";
+const GIFT_CRANBERRY = "#9B1B30";
+const GIFT_GOLD = "#D4A944";
+const GIFT_PINE = "#2F6B3F";
+const GIFT_LIGHT_COLORS = [GIFT_GOLD, GIFT_CRANBERRY, GIFT_PINE];
+const GIFT_LIGHT_COUNT = 13;
+
+const GiftWrapCard = ({
+  className,
+  isBackgroundTransparent,
+  children,
+}: {
+  className?: string;
+  isBackgroundTransparent: boolean;
+  children: ReactNode;
+}) => {
+  const [ribbonColor, setRibbonColor] = useState(GIFT_CRANBERRY);
+  const [accentColor, setAccentColor] = useState(GIFT_GOLD);
+  const [paperColor, setPaperColor] = useState("#FFFCF5");
+  const [showLights, setShowLights] = useState(true);
+  const [twinkleDuration, setTwinkleDuration] = useState(1.8);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="BookingSingleView-gift-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.ribbonColor === "string") setRibbonColor(p.ribbonColor);
+      if (typeof p.accentColor === "string") setAccentColor(p.accentColor);
+      if (typeof p.paperColor === "string") setPaperColor(p.paperColor);
+      if (typeof p.showLights === "boolean") setShowLights(p.showLights);
+      if (typeof p.twinkleDuration === "number") setTwinkleDuration(p.twinkleDuration);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  return (
+    <div
+      data-config-id="BookingSingleView-gift-controls"
+      className={className}
+      style={
+        isBackgroundTransparent
+          ? undefined
+          : {
+              backgroundColor: paperColor,
+              borderColor: accentColor,
+              borderWidth: 2,
+              boxShadow: `0 10px 30px -12px ${ribbonColor}55`,
+            }
+      }
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-headline">
+      {/* Ribbon band across the top */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-7">
+        <div className="absolute inset-0" style={{ backgroundColor: ribbonColor }} />
+        <div className="absolute inset-x-0 top-1 h-px opacity-70" style={{ backgroundColor: accentColor }} />
+        <div
+          className="absolute inset-x-0 bottom-1 h-px opacity-70"
+          style={{ backgroundColor: accentColor }}
+        />
+      </div>
+      {/* Bow */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
+        width="88"
+        height="52"
+        viewBox="0 0 88 52">
+        <path d="M38 22 L24 50 L31 47 L34 52 L42 26 Z" fill={ribbonColor} />
+        <path d="M50 22 L64 50 L57 47 L54 52 L46 26 Z" fill={ribbonColor} />
+        <path
+          d="M44 16 C30 0 6 2 8 14 C10 26 32 26 44 16 Z"
+          fill={ribbonColor}
+          stroke={accentColor}
+          strokeWidth="1.5"
+        />
+        <path
+          d="M44 16 C58 0 82 2 80 14 C78 26 56 26 44 16 Z"
+          fill={ribbonColor}
+          stroke={accentColor}
+          strokeWidth="1.5"
+        />
+        <rect x="37" y="9" width="14" height="14" rx="5" fill={accentColor} />
+      </svg>
+      {/* String of twinkling lights */}
+      {showLights && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-9 h-6">
+          <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 10">
+            <path
+              d="M0 2 Q 8.3 8 16.6 2 T 33.3 2 T 50 2 T 66.6 2 T 83.3 2 T 100 2"
+              fill="none"
+              stroke={accentColor}
+              strokeWidth="0.6"
+              vectorEffect="non-scaling-stroke"
+              opacity="0.8"
+            />
+          </svg>
+          <div className="relative flex h-full items-center justify-between">
+            {Array.from({ length: GIFT_LIGHT_COUNT }).map((_, idx) => {
+              const color = GIFT_LIGHT_COLORS[idx % GIFT_LIGHT_COLORS.length];
+              return (
+                <span
+                  key={idx}
+                  className="block h-2 w-1.5 animate-pulse rounded-full"
+                  style={{
+                    backgroundColor: color,
+                    boxShadow: `0 0 6px 1px ${color}`,
+                    marginTop: idx % 2 === 0 ? 6 : -2,
+                    animationDuration: `${twinkleDuration}s`,
+                    animationDelay: `${((idx * 0.37) % 1) * twinkleDuration}s`,
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+};
 
 const RescheduledToLink = ({ rescheduledToUid }: { rescheduledToUid: string }) => {
   const { t } = useLocale();
