@@ -139,7 +139,7 @@ const FAIRY_BULB_COLORS = [
   { color: "hsla(40, 90%, 88%, 1)", glow: "hsla(45, 100%, 85%, 0.9)" },
   { color: "hsla(140, 55%, 55%, 1)", glow: "hsla(140, 70%, 55%, 0.8)" },
 ];
-const FAIRY_BULB_COLORS = [
+
 const FairyLights = () => {
   const [twinkleSpeed, setTwinkleSpeed] = useState(2.4);
   const [bulbCount, setBulbCount] = useState(13);
