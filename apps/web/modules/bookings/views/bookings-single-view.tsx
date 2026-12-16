@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
 
@@ -84,6 +85,127 @@ const querySchema = z.object({
   noShow: stringToBoolean,
   redirect_status: z.string().optional(),
 });
+
+// Seasonal "cozy & elegant" Christmas theme: re-maps the design tokens inside the card
+// to deep evergreen + gold so every existing utility (bg-default, text-emphasis, border-subtle…) follows.
+const CHRISTMAS_THEME_CSS = `
+.xmas-card {
+  --cal-bg: hsla(155, 45%, 13%, 1);
+  --cal-bg-muted: hsla(155, 45%, 13%, 1);
+  --cal-bg-subtle: hsla(155, 38%, 18%, 1);
+  --cal-bg-emphasis: hsla(155, 32%, 24%, 1);
+  --cal-bg-success: hsla(43, 70%, 52%, 0.16);
+  --cal-text: hsla(45, 35%, 86%, 1);
+  --cal-text-emphasis: hsla(44, 78%, 66%, 1);
+  --cal-text-subtle: hsla(45, 22%, 72%, 1);
+  --cal-text-muted: hsla(45, 15%, 62%, 1);
+  --cal-border: hsla(43, 55%, 48%, 0.55);
+  --cal-border-subtle: hsla(43, 55%, 52%, 0.28);
+  --cal-border-muted: hsla(43, 55%, 52%, 0.18);
+  --cal-border-emphasis: hsla(43, 70%, 58%, 1);
+  --cal-border-booker: hsla(43, 62%, 54%, 0.75);
+  --cal-brand: hsla(43, 72%, 56%, 1);
+  --cal-brand-emphasis: hsla(43, 78%, 64%, 1);
+  --cal-brand-text: hsla(155, 45%, 11%, 1);
+  background-image: radial-gradient(120% 70% at 50% 0%, hsla(43, 80%, 60%, 0.10), transparent 60%);
+  box-shadow: 0 18px 48px -18px hsla(155, 60%, 6%, 0.65), inset 0 0 0 1px hsla(43, 70%, 60%, 0.08);
+}
+.xmas-card a { color: hsla(44, 78%, 66%, 1); }
+.xmas-heading { font-family: var(--font-cal, inherit); letter-spacing: 0.01em; }
+.xmas-check {
+  background: radial-gradient(circle at 35% 30%, hsla(46, 90%, 72%, 1), hsla(40, 70%, 46%, 1));
+  box-shadow: 0 0 0 4px hsla(43, 70%, 56%, 0.18), 0 0 22px hsla(45, 90%, 60%, 0.45);
+}
+.xmas-lights { position: absolute; left: 0; right: 0; top: 0; height: 44px; pointer-events: none; }
+.xmas-bulb {
+  position: absolute; width: 9px; height: 13px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  transform: translateX(-50%);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+.xmas-bulb::before {
+  content: ""; position: absolute; top: -4px; left: 2px; width: 5px; height: 5px; border-radius: 1px;
+  background: hsla(43, 45%, 40%, 1);
+}
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.15); box-shadow: 0 0 10px 2px var(--bulb-glow); }
+  50% { opacity: 0.45; filter: brightness(0.8); box-shadow: 0 0 2px 0 var(--bulb-glow); }
+}
+@media (prefers-reduced-motion: reduce) { .xmas-bulb { animation: none; } }
+`;
+
+const FAIRY_BULB_COLORS = [
+  { color: "hsla(46, 95%, 70%, 1)", glow: "hsla(46, 100%, 65%, 0.9)" },
+  { color: "hsla(0, 70%, 58%, 1)", glow: "hsla(0, 90%, 60%, 0.8)" },
+  { color: "hsla(40, 90%, 88%, 1)", glow: "hsla(45, 100%, 85%, 0.9)" },
+  { color: "hsla(140, 55%, 55%, 1)", glow: "hsla(140, 70%, 55%, 0.8)" },
+];
+const FAIRY_BULB_COLORS = [
+const FairyLights = () => {
+  const [twinkleSpeed, setTwinkleSpeed] = useState(2.4);
+  const [bulbCount, setBulbCount] = useState(13);
+  const [twinkleOn, setTwinkleOn] = useState(true);
+  const [wireColor, setWireColor] = useState("#9c7d38");
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="BookingConfirmation-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.twinkleSpeed === "number") setTwinkleSpeed(p.twinkleSpeed);
+      if (typeof p.bulbCount === "number") setBulbCount(p.bulbCount);
+      if (typeof p.twinkleOn === "boolean") setTwinkleOn(p.twinkleOn);
+      if (typeof p.wireColor === "string") setWireColor(p.wireColor);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  const count = Math.max(1, Math.round(bulbCount));
+  const bulbs = Array.from({ length: count }, (_, i) => {
+    const x = ((i + 0.5) / count) * 100;
+    // follow the scalloped wire: sag in the middle of each swag
+    const phase = (x % (100 / 4)) / (100 / 4);
+    const y = 6 + Math.sin(phase * Math.PI) * 12;
+    return {
+      x,
+      y,
+      ...FAIRY_BULB_COLORS[i % FAIRY_BULB_COLORS.length],
+      delay: (i * 0.37) % twinkleSpeed,
+    };
+  });
+  return (
+    <div className="xmas-lights" aria-hidden="true">
+      <svg width="100%" height="30" viewBox="0 0 100 30" preserveAspectRatio="none" className="absolute inset-x-0 top-0">
+        <path
+          d="M0 6 Q12.5 30 25 6 Q37.5 30 50 6 Q62.5 30 75 6 Q87.5 30 100 6"
+          fill="none"
+          stroke={wireColor}
+          strokeWidth="1.2"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {bulbs.map((b, i) => (
+        <span
+          key={i}
+          className="xmas-bulb"
+          style={
+            {
+              left: `${b.x}%`,
+              top: `${b.y + 3}px`,
+              background: b.color,
+              animationDelay: `${b.delay}s`,
+              animationDuration: `${twinkleSpeed}s`,
+              animationPlayState: twinkleOn ? "running" : "paused",
+              "--bulb-glow": b.glow,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+};
 
 const useBrandColors = ({
   brandColor,
@@ -497,14 +619,17 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "xmas-card relative inline-block transform overflow-hidden rounded-xl border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-12 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-14 sm:align-middle"
                 )}
                 role="dialog"
+                data-config-id="BookingConfirmation-controls"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                <style>{CHRISTMAS_THEME_CSS}</style>
+                <FairyLights />
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -527,7 +652,7 @@ export default function Success(props: PageProps) {
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "xmas-check"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +660,7 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon name="check" className="h-5 w-5 text-[hsla(155,45%,12%,1)]" />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -545,7 +670,7 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="xmas-heading text-emphasis font-cal text-2xl font-semibold leading-7"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
