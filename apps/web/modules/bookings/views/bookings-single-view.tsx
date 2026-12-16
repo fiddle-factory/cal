@@ -500,6 +500,7 @@ export default function Success(props: PageProps) {
                   "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
+                  "border-t-4 border-t-red-700 dark:border-t-red-500",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
                 role="dialog"
@@ -524,10 +525,11 @@ export default function Success(props: PageProps) {
                       <div
                         className={classNames(
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
+                          !isRoundRobin && "relative",
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "bg-green-100 ring-2 ring-red-600 ring-offset-2 ring-offset-white dark:bg-green-900/40 dark:ring-red-500 dark:ring-offset-transparent"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +537,27 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <>
+                            <Icon name="check" className="h-5 w-5 text-green-700 dark:text-green-400" />
+                            {/* Festive holly sprig */}
+                            <svg
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -right-4 -top-3 h-7 w-7 rotate-12"
+                              viewBox="0 0 32 32"
+                              xmlns="http://www.w3.org/2000/svg">
+                              <path
+                                d="M16 17c-2-4-6-6-11-5 1 1.5 0 3 1.5 3.5-1 1.2-.5 2.8 1 3 0 1.5 1.5 2.5 3 1.5 1 1.3 3 1 3.5-.5 1-.5 1.8-1.5 2-2.5z"
+                                className="fill-green-700 dark:fill-green-500"
+                              />
+                              <path
+                                d="M16 17c2-4 6-6 11-5-1 1.5 0 3-1.5 3.5 1 1.2.5 2.8-1 3 0 1.5-1.5 2.5-3 1.5-1 1.3-3 1-3.5-.5-1-.5-1.8-1.5-2-2.5z"
+                                className="fill-green-600 dark:fill-green-400"
+                              />
+                              <circle cx="13.5" cy="15" r="2.6" className="fill-red-600" />
+                              <circle cx="18.5" cy="15" r="2.6" className="fill-red-600" />
+                              <circle cx="16" cy="11.2" r="2.6" className="fill-red-700" />
+                            </svg>
+                          </>
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -545,7 +567,7 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="font-heading text-2xl font-semibold leading-6 text-red-700 dark:text-red-400"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -558,7 +580,7 @@ export default function Success(props: PageProps) {
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div className="text-default mt-8 grid grid-cols-3 gap-x-4 border-t border-green-200 pt-8 text-left rtl:text-right sm:gap-x-0 dark:border-green-900 [&>div.font-medium]:text-green-800 dark:[&>div.font-medium]:text-green-400">
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -865,8 +887,8 @@ export default function Success(props: PageProps) {
                             canReschedule) ||
                             (!isBookingInPast && canCancel)) && (
                             <>
-                              <hr className="border-subtle mb-8" />
-                              <div className="text-center last:pb-0">
+                              <hr className="mb-8 border-green-200 dark:border-green-900" />
+                              <div className="text-center last:pb-0 [&_a]:text-red-700 [&_a]:decoration-green-600 [&_button]:text-red-700 [&_button]:decoration-green-600 dark:[&_a]:text-red-400 dark:[&_button]:text-red-400">
                                 <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                                   {t("need_to_make_a_change")}
                                 </span>
@@ -951,12 +973,12 @@ export default function Success(props: PageProps) {
                     )}
                     {!needsConfirmation && !isCancellationMode && isReschedulable && !!calculatedDuration && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="mt-8 border-green-200 dark:border-green-900" />
                         <div className="text-default align-center flex flex-row justify-center pt-8">
-                          <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
+                          <span className="flex self-center font-medium text-green-800 ltr:mr-2 rtl:ml-2 dark:text-green-400">
                             {t("add_to_calendar")}
                           </span>
-                          <div className="justify-left mt-1 flex text-left sm:mt-0">
+                          <div className="justify-left mt-1 flex text-left sm:mt-0 [&>a]:border-red-300 [&>a]:text-red-700 [&>a]:transition [&>a:hover]:border-green-600 [&>a:hover]:bg-green-50 [&>a:hover]:text-green-700 dark:[&>a]:border-red-800 dark:[&>a]:text-red-400 dark:[&>a:hover]:bg-green-900/30">
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
