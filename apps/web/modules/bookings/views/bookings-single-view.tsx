@@ -21,6 +21,7 @@ import {
   useIsBackgroundTransparent,
   useIsEmbed,
 } from "@calcom/embed-core/embed-iframe";
+import { ChristmasFairyLights } from "@calcom/web/modules/bookings/components/ChristmasFairyLights";
 import { Price } from "@calcom/web/modules/bookings/components/event-meta/Price";
 import { getCalendarLinks, CalendarLinkType } from "@calcom/features/bookings/lib/getCalendarLinks";
 import { RATING_OPTIONS, validateRating } from "@calcom/features/bookings/lib/rating";
@@ -204,6 +205,40 @@ export default function Success(props: PageProps) {
   const defaultRating = validateRating(rating);
   const [rateValue, setRateValue] = useState<number>(defaultRating);
   const [isFeedbackSubmitted, setIsFeedbackSubmitted] = useState(false);
+
+  // Christmas theme tunables
+  const [goldColor, setGoldColor] = useState("#d4af37");
+  const [bulbColor, setBulbColor] = useState("#ffd27a");
+  const [twinkleSpeed, setTwinkleSpeed] = useState(1.8);
+  const [glowSize, setGlowSize] = useState(8);
+  const [cardGlow, setCardGlow] = useState(0.35);
+  const [showLights, setShowLights] = useState(true);
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="BookingSingleView-controls"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.goldColor === "string") setGoldColor(p.goldColor);
+      if (typeof p.bulbColor === "string") setBulbColor(p.bulbColor);
+      if (typeof p.twinkleSpeed === "number") setTwinkleSpeed(p.twinkleSpeed);
+      if (typeof p.glowSize === "number") setGlowSize(p.glowSize);
+      if (typeof p.cardGlow === "number") setCardGlow(p.cardGlow);
+      if (typeof p.showLights === "boolean") setShowLights(p.showLights);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  const goldAlpha = (alpha: number) =>
+    `${goldColor}${Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
+      .toString(16)
+      .padStart(2, "0")}`;
+  const goldLinkStyle = { color: goldColor, textDecorationColor: goldAlpha(0.6) };
+  const goldDividerStyle = { borderColor: goldAlpha(0.3) };
+  const goldIconButtonStyle = { borderColor: goldAlpha(0.55), color: goldColor };
 
   const mutation = trpc.viewer.public.submitRating.useMutation({
     onSuccess: async () => {
@@ -496,15 +531,30 @@ export default function Success(props: PageProps) {
               )}
               aria-hidden="true">
               <div
+                data-config-id="BookingSingleView-controls"
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
+                  "dark relative inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-12 text-left align-bottom transition-all sm:w-full sm:pb-8 sm:pt-14 sm:align-middle"
                 )}
+                style={{
+                  background:
+                    "radial-gradient(120% 70% at 50% 0%, #1d5a40 0%, #123d2c 45%, #0b2a1f 100%)",
+                  borderColor: goldAlpha(0.7),
+                  boxShadow: `0 0 0 1px ${goldAlpha(0.15)} inset, 0 18px 60px -12px ${goldAlpha(cardGlow)}`,
+                }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {showLights && (
+                  <ChristmasFairyLights
+                    bulbColor={bulbColor}
+                    wireColor={goldAlpha(0.55)}
+                    twinkleSpeed={twinkleSpeed}
+                    glowSize={glowSize}
+                  />
+                )}
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -533,7 +583,15 @@ export default function Success(props: PageProps) {
                             ? "bg-subtle"
                             : "",
                           isCancelled ? "bg-error" : ""
-                        )}>
+                        )}
+                        style={
+                          !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
+                            ? {
+                                backgroundColor: goldAlpha(0.18),
+                                boxShadow: `0 0 0 1px ${goldAlpha(0.6)}, 0 0 18px ${goldAlpha(0.35)}`,
+                              }
+                            : undefined
+                        }>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
                           <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
                         )}
@@ -545,7 +603,8 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="font-heading text-emphasis text-2xl font-semibold leading-6"
+                        style={{ color: goldColor, textShadow: `0 0 14px ${goldAlpha(0.35)}` }}
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -558,7 +617,9 @@ export default function Success(props: PageProps) {
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div
+                        className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0"
+                        style={goldDividerStyle}>
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -833,7 +894,7 @@ export default function Success(props: PageProps) {
                     </div>
                     {requiresLoginToUpdate && (
                       <>
-                        <hr className="border-subtle mb-8" />
+                        <hr className="border-subtle mb-8" style={goldDividerStyle} />
                         <div className="text-center">
                           <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                             {t("need_to_make_a_change")}
@@ -865,7 +926,7 @@ export default function Success(props: PageProps) {
                             canReschedule) ||
                             (!isBookingInPast && canCancel)) && (
                             <>
-                              <hr className="border-subtle mb-8" />
+                              <hr className="border-subtle mb-8" style={goldDividerStyle} />
                               <div className="text-center last:pb-0">
                                 <span className="text-emphasis ltr:mr-2 rtl:ml-2">
                                   {t("need_to_make_a_change")}
@@ -884,6 +945,7 @@ export default function Success(props: PageProps) {
                                               : ""
                                           }`}
                                           className="underline"
+                                          style={goldLinkStyle}
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -900,6 +962,7 @@ export default function Success(props: PageProps) {
                                         "text-default underline",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
+                                      style={goldLinkStyle}
                                       onClick={() => setIsCancellationMode(true)}>
                                       {t("cancel")}
                                     </button>
@@ -951,7 +1014,7 @@ export default function Success(props: PageProps) {
                     )}
                     {!needsConfirmation && !isCancellationMode && isReschedulable && !!calculatedDuration && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="border-subtle mt-8" style={goldDividerStyle} />
                         <div className="text-default align-center flex flex-row justify-center pt-8">
                           <span className="text-default flex self-center font-medium ltr:mr-2 rtl:ml-2 ">
                             {t("add_to_calendar")}
@@ -961,6 +1024,7 @@ export default function Success(props: PageProps) {
                               <Link
                                 href={googleCalendarLink}
                                 className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                style={goldIconButtonStyle}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -976,6 +1040,7 @@ export default function Success(props: PageProps) {
                               <Link
                                 href={microsoftOutlookLink}
                                 className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                style={goldIconButtonStyle}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -991,6 +1056,7 @@ export default function Success(props: PageProps) {
                               <Link
                                 href={microsoftOfficeLink}
                                 className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                style={goldIconButtonStyle}
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1006,6 +1072,7 @@ export default function Success(props: PageProps) {
                               <Link
                                 href={icsLink}
                                 className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                style={goldIconButtonStyle}
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
@@ -1025,7 +1092,7 @@ export default function Success(props: PageProps) {
 
                     {session === null && !(userIsOwner || props.hideBranding) && (
                       <>
-                        <hr className="border-subtle mt-8" />
+                        <hr className="border-subtle mt-8" style={goldDividerStyle} />
                         <div className="text-default pt-8 text-center text-xs">
                           <a href="https://cal.com/signup">
                             {t("create_booking_link_with_calcom", { appName: APP_NAME })}
