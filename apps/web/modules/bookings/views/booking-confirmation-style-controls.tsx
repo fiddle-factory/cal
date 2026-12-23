@@ -1,6 +1,8 @@
 import * as React from "react";
 import { useEffect, useState } from "react";
 
+import { Shader } from "@calcom/ui/components/shader";
+
 /**
  * Story-only styling layer for the Booking Confirmation page.
  * Each tunable value is held in state and only emitted as a CSS override once
@@ -32,6 +34,20 @@ export function BookingConfirmationStyleControls({ children }: { children: React
   // Page background
   const [pageBgColor, setPageBgColor] = useState("#ffffff");
   const [pageTopSpacing, setPageTopSpacing] = useState(0);
+
+  // Background shader: motion & texture
+  const [shaderSpeed, setShaderSpeed] = useState(1);
+  const [shaderNoiseScale, setShaderNoiseScale] = useState(1.6);
+  const [shaderDistortion, setShaderDistortion] = useState(2);
+  const [shaderGrain, setShaderGrain] = useState(0.06);
+  const [shaderPaused, setShaderPaused] = useState(false);
+
+  // Background shader: colour & tone
+  const [shaderColor1, setShaderColor1] = useState("#0b1033");
+  const [shaderColor2, setShaderColor2] = useState("#4f46e5");
+  const [shaderColor3, setShaderColor3] = useState("#f9a8d4");
+  const [shaderBrightness, setShaderBrightness] = useState(1);
+  const [shaderContrast, setShaderContrast] = useState(1);
 
   // Card container
   const [cardBgColor, setCardBgColor] = useState("#ffffff");
@@ -91,6 +107,40 @@ export function BookingConfirmationStyleControls({ children }: { children: React
       const p = (e as CustomEvent).detail as Record<string, unknown>;
       if (typeof p.pageBgColor === "string") setPageBgColor(p.pageBgColor);
       if (typeof p.pageTopSpacing === "number") setPageTopSpacing(p.pageTopSpacing);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="BookingConfirmation-shader-motion"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.shaderSpeed === "number") setShaderSpeed(p.shaderSpeed);
+      if (typeof p.shaderNoiseScale === "number") setShaderNoiseScale(p.shaderNoiseScale);
+      if (typeof p.shaderDistortion === "number") setShaderDistortion(p.shaderDistortion);
+      if (typeof p.shaderGrain === "number") setShaderGrain(p.shaderGrain);
+      if (typeof p.shaderPaused === "boolean") setShaderPaused(p.shaderPaused);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+  // geneditor-listener-end
+
+  // geneditor-listener-start
+  useEffect(() => {
+    const el = document.querySelector('[data-config-id="BookingConfirmation-shader-look"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.shaderColor1 === "string") setShaderColor1(p.shaderColor1);
+      if (typeof p.shaderColor2 === "string") setShaderColor2(p.shaderColor2);
+      if (typeof p.shaderColor3 === "string") setShaderColor3(p.shaderColor3);
+      if (typeof p.shaderBrightness === "number") setShaderBrightness(p.shaderBrightness);
+      if (typeof p.shaderContrast === "number") setShaderContrast(p.shaderContrast);
     };
     el.addEventListener("animation:update", handler);
     return () => el.removeEventListener("animation:update", handler);
@@ -291,9 +341,27 @@ export function BookingConfirmationStyleControls({ children }: { children: React
     .join("\n");
 
   return (
-    <div data-bc-style-scope="" style={{ display: "contents" }}>
+    <div data-bc-style-scope="" style={{ position: "relative", isolation: "isolate", minHeight: "100vh" }}>
       {css ? <style>{css}</style> : null}
-      <div data-config-id="BookingConfirmation-page" style={{ display: "contents" }}>
+      <div
+        data-config-id="BookingConfirmation-shader-motion"
+        style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none" }}>
+        <div data-config-id="BookingConfirmation-shader-look" style={{ position: "absolute", inset: 0 }}>
+          <Shader
+            speed={shaderSpeed}
+            noiseScale={shaderNoiseScale}
+            distortion={shaderDistortion}
+            grain={shaderGrain}
+            paused={shaderPaused}
+            color1={shaderColor1}
+            color2={shaderColor2}
+            color3={shaderColor3}
+            brightness={shaderBrightness}
+            contrast={shaderContrast}
+          />
+        </div>
+      </div>
+      <div data-config-id="BookingConfirmation-page" style={{ position: "relative", zIndex: 1 }}>
         <div data-config-id="BookingConfirmation-card" style={{ display: "contents" }}>
           <div data-config-id="BookingConfirmation-badge" style={{ display: "contents" }}>
             <div data-config-id="BookingConfirmation-heading" style={{ display: "contents" }}>
