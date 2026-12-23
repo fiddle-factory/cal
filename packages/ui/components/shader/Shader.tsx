@@ -39,6 +39,34 @@ export interface ShaderProps {
   glassTint?: string;
   /** Opacity of the glass tint (0 … 1). */
   glassTintOpacity?: number;
+  /** Panel width relative to the shorter side, before glassScale (0.1 … 2). */
+  glassWidth?: number;
+  /** Panel height relative to the shorter side, before glassScale (0.1 … 2). */
+  glassHeight?: number;
+  /** Corner radius as a fraction of the shorter half-side (0 … 1). */
+  glassRadius?: number;
+  /** Horizontal panel offset from centre (-1 … 1). */
+  glassX?: number;
+  /** Vertical panel offset from centre (-1 … 1). */
+  glassY?: number;
+  /** How far the panel drifts with the flow (0 = static). */
+  glassDrift?: number;
+  /** Edge thickness / bevel width (0.01 … 0.4). */
+  glassBevel?: number;
+  /** Index of refraction (1 = no bending, 1.5 = default glass). */
+  glassIor?: number;
+  /** Liquid ripple amount on the surface (0 … 0.5). */
+  glassRipple?: number;
+  /** Ripple animation speed multiplier (0 … 5). */
+  glassRippleSpeed?: number;
+  /** Direction the highlight comes from, in degrees. */
+  glassHighlightAngle?: number;
+  /** Highlight colour as a 6-digit hex string. */
+  glassHighlightColor?: string;
+  /** Rim line width multiplier (0 … 5). */
+  glassRimWidth?: number;
+  /** Drop shadow strength (0 … 1). */
+  glassShadow?: number;
   className?: string;
 }
 
@@ -70,6 +98,18 @@ uniform float u_glassHighlight;
 uniform float u_glassFrost;
 uniform vec3 u_glassTint;
 uniform float u_glassTintOpacity;
+uniform vec2 u_glassSize;
+uniform float u_glassRadius;
+uniform vec2 u_glassPosition;
+uniform float u_glassDrift;
+uniform float u_glassBevel;
+uniform float u_glassIor;
+uniform float u_glassRipple;
+uniform float u_glassRippleSpeed;
+uniform vec2 u_glassLightDir;
+uniform vec3 u_glassHighlightColor;
+uniform float u_glassRimWidth;
+uniform float u_glassShadow;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -134,9 +174,9 @@ void main() {
     color = scene(uv * u_scale, t);
   } else {
     // Glass panel: a rounded rectangle that drifts gently with the flow.
-    vec2 halfSize = vec2(0.34, 0.22) * u_glassScale;
-    float radius = min(halfSize.x, halfSize.y) * 0.55;
-    vec2 gp = uv - vec2(sin(t * 1.3), cos(t * 1.1)) * 0.015;
+    vec2 halfSize = u_glassSize * 0.5 * u_glassScale;
+    float radius = min(halfSize.x, halfSize.y) * u_glassRadius;
+    vec2 gp = uv - u_glassPosition - vec2(sin(t * 1.3), cos(t * 1.1)) * u_glassDrift;
     float d = sdRoundBox(gp, halfSize, radius);
     float mask = 1.0 - smoothstep(-px, px, d);
 
@@ -144,13 +184,13 @@ void main() {
       vec3 bg = scene(uv * u_scale, t);
       // Soft drop shadow below the panel.
       float ds = sdRoundBox(gp + vec2(0.0, 0.03), halfSize, radius);
-      bg *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09, ds));
+      bg *= 1.0 - u_glassShadow * (1.0 - smoothstep(0.0, 0.09, ds));
       color = bg;
     }
 
     if (mask > 0.0) {
       // Smooth height field: a cubic bevel that is steepest at the rim.
-      float bevel = 0.11 * u_glassScale;
+      float bevel = u_glassBevel * u_glassScale;
       float x = clamp(-d / bevel, 0.0, 1.0);
       float edge = 1.0 - x;
       float slope = 3.0 * edge * edge;
@@ -161,10 +201,12 @@ void main() {
       ) / (2.0 * e.x);
       // Outward-facing surface normal (xy), plus a faint liquid ripple.
       vec2 n = gd * slope;
-      n += (vec2(noise(gp * 7.0 + t), noise(gp * 7.0 + 3.1 - t)) - 0.5) * 0.12;
+      float rt = t * u_glassRippleSpeed;
+      n += (vec2(noise(gp * 7.0 + rt), noise(gp * 7.0 + 3.1 - rt)) - 0.5) * u_glassRipple;
 
-      // Refraction: bend toward the centre like a convex lens.
-      vec2 offset = -n * u_glassRefraction * 0.12 - gp * 0.12 * u_glassRefraction;
+      // Refraction: bend toward the centre like a convex lens (IOR 1.5 = 1x).
+      float bend = u_glassRefraction * (u_glassIor - 1.0) * 2.0;
+      vec2 offset = -n * bend * 0.12 - gp * 0.12 * bend;
       vec2 dir = normalize(n + vec2(1e-4));
       float ca = u_glassAberration * 0.025 * (0.15 + edge);
 
@@ -187,12 +229,13 @@ void main() {
       glassColor = mix(glassColor, u_glassTint, u_glassTintOpacity);
 
       // Specular highlight, fresnel sheen and a thin rim.
-      vec2 lightDir = normalize(vec2(-0.6, 0.8));
+      vec2 lightDir = u_glassLightDir;
       float spec = pow(max(dot(dir, lightDir), 0.0), 6.0) * pow(edge, 1.5);
       float fresnel = pow(edge, 3.0);
       float streak = (1.0 - smoothstep(0.0, 0.05, abs(gp.x + gp.y * 0.6 + 0.12 * u_glassScale))) * x;
-      float rim = 1.0 - smoothstep(0.0, px * 2.0, abs(d + px));
-      glassColor += (spec * 0.9 + fresnel * 0.3 + streak * 0.12 + rim * 0.35) * u_glassHighlight;
+      float rimPx = px * u_glassRimWidth;
+      float rim = 1.0 - smoothstep(0.0, rimPx * 2.0, abs(d + rimPx));
+      glassColor += (spec * 0.9 + fresnel * 0.3 + streak * 0.12 + rim * 0.35) * u_glassHighlight * u_glassHighlightColor;
 
       color = mix(color, glassColor, mask);
     }
@@ -244,10 +287,39 @@ export function Shader({
   glassAberration: initialGlassAberration = 0.6,
   glassHighlight: initialGlassHighlight = 0.8,
   glassFrost: initialGlassFrost = 0.2,
-  glassTint = "#ffffff",
+  glassTint: initialGlassTint = "#ffffff",
   glassTintOpacity: initialGlassTintOpacity = 0.08,
+  glassWidth: initialGlassWidth = 0.68,
+  glassHeight: initialGlassHeight = 0.44,
+  glassRadius: initialGlassRadius = 0.55,
+  glassX: initialGlassX = 0,
+  glassY: initialGlassY = 0,
+  glassDrift: initialGlassDrift = 0.015,
+  glassBevel: initialGlassBevel = 0.11,
+  glassIor: initialGlassIor = 1.5,
+  glassRipple: initialGlassRipple = 0.12,
+  glassRippleSpeed: initialGlassRippleSpeed = 1,
+  glassHighlightAngle: initialGlassHighlightAngle = 127,
+  glassHighlightColor: initialGlassHighlightColor = "#ffffff",
+  glassRimWidth: initialGlassRimWidth = 1,
+  glassShadow: initialGlassShadow = 0.3,
   className,
 }: ShaderProps) {
+  const [glassTint, setGlassTint] = React.useState(initialGlassTint);
+  const [glassWidth, setGlassWidth] = React.useState(initialGlassWidth);
+  const [glassHeight, setGlassHeight] = React.useState(initialGlassHeight);
+  const [glassRadius, setGlassRadius] = React.useState(initialGlassRadius);
+  const [glassX, setGlassX] = React.useState(initialGlassX);
+  const [glassY, setGlassY] = React.useState(initialGlassY);
+  const [glassDrift, setGlassDrift] = React.useState(initialGlassDrift);
+  const [glassBevel, setGlassBevel] = React.useState(initialGlassBevel);
+  const [glassIor, setGlassIor] = React.useState(initialGlassIor);
+  const [glassRipple, setGlassRipple] = React.useState(initialGlassRipple);
+  const [glassRippleSpeed, setGlassRippleSpeed] = React.useState(initialGlassRippleSpeed);
+  const [glassHighlightAngle, setGlassHighlightAngle] = React.useState(initialGlassHighlightAngle);
+  const [glassHighlightColor, setGlassHighlightColor] = React.useState(initialGlassHighlightColor);
+  const [glassRimWidth, setGlassRimWidth] = React.useState(initialGlassRimWidth);
+  const [glassShadow, setGlassShadow] = React.useState(initialGlassShadow);
   const [glass, setGlass] = React.useState(initialGlass);
   const [glassRefraction, setGlassRefraction] = React.useState(initialGlassRefraction);
   const [glassScale, setGlassScale] = React.useState(initialGlassScale);
@@ -290,6 +362,20 @@ export function Shader({
     glassFrost,
     glassTint,
     glassTintOpacity,
+    glassWidth,
+    glassHeight,
+    glassRadius,
+    glassX,
+    glassY,
+    glassDrift,
+    glassBevel,
+    glassIor,
+    glassRipple,
+    glassRippleSpeed,
+    glassHighlightAngle,
+    glassHighlightColor,
+    glassRimWidth,
+    glassShadow,
   });
   paramsRef.current = {
     speed,
@@ -310,6 +396,20 @@ export function Shader({
     glassFrost,
     glassTint,
     glassTintOpacity,
+    glassWidth,
+    glassHeight,
+    glassRadius,
+    glassX,
+    glassY,
+    glassDrift,
+    glassBevel,
+    glassIor,
+    glassRipple,
+    glassRippleSpeed,
+    glassHighlightAngle,
+    glassHighlightColor,
+    glassRimWidth,
+    glassShadow,
   };
   const requestFrameRef = React.useRef<() => void>(() => undefined);
 
@@ -360,6 +460,51 @@ export function Shader({
     el.addEventListener("animation:update", handler);
     return () => el.removeEventListener("animation:update", handler);
   }, []);
+
+  React.useEffect(() => {
+    const el = document.querySelector('[data-config-id="Shader-glass-shape"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.glassWidth === "number") setGlassWidth(p.glassWidth);
+      if (typeof p.glassHeight === "number") setGlassHeight(p.glassHeight);
+      if (typeof p.glassRadius === "number") setGlassRadius(p.glassRadius);
+      if (typeof p.glassX === "number") setGlassX(p.glassX);
+      if (typeof p.glassY === "number") setGlassY(p.glassY);
+      if (typeof p.glassDrift === "number") setGlassDrift(p.glassDrift);
+      if (typeof p.glassBevel === "number") setGlassBevel(p.glassBevel);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+
+  React.useEffect(() => {
+    const el = document.querySelector('[data-config-id="Shader-glass-optics"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.glassIor === "number") setGlassIor(p.glassIor);
+      if (typeof p.glassRipple === "number") setGlassRipple(p.glassRipple);
+      if (typeof p.glassRippleSpeed === "number") setGlassRippleSpeed(p.glassRippleSpeed);
+      if (typeof p.glassRimWidth === "number") setGlassRimWidth(p.glassRimWidth);
+      if (typeof p.glassShadow === "number") setGlassShadow(p.glassShadow);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
+
+  React.useEffect(() => {
+    const el = document.querySelector('[data-config-id="Shader-glass-light"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.glassHighlightAngle === "number") setGlassHighlightAngle(p.glassHighlightAngle);
+      if (typeof p.glassHighlightColor === "string") setGlassHighlightColor(p.glassHighlightColor);
+      if (typeof p.glassTint === "string") setGlassTint(p.glassTint);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
   // geneditor-listener-end
 
   // Redraw a still frame when values change while not animating.
@@ -384,6 +529,20 @@ export function Shader({
     glassFrost,
     glassTint,
     glassTintOpacity,
+    glassWidth,
+    glassHeight,
+    glassRadius,
+    glassX,
+    glassY,
+    glassDrift,
+    glassBevel,
+    glassIor,
+    glassRipple,
+    glassRippleSpeed,
+    glassHighlightAngle,
+    glassHighlightColor,
+    glassRimWidth,
+    glassShadow,
   ]);
 
   React.useEffect(() => {
@@ -441,6 +600,18 @@ export function Shader({
       glassFrost: gl.getUniformLocation(program, "u_glassFrost"),
       glassTint: gl.getUniformLocation(program, "u_glassTint"),
       glassTintOpacity: gl.getUniformLocation(program, "u_glassTintOpacity"),
+      glassSize: gl.getUniformLocation(program, "u_glassSize"),
+      glassRadius: gl.getUniformLocation(program, "u_glassRadius"),
+      glassPosition: gl.getUniformLocation(program, "u_glassPosition"),
+      glassDrift: gl.getUniformLocation(program, "u_glassDrift"),
+      glassBevel: gl.getUniformLocation(program, "u_glassBevel"),
+      glassIor: gl.getUniformLocation(program, "u_glassIor"),
+      glassRipple: gl.getUniformLocation(program, "u_glassRipple"),
+      glassRippleSpeed: gl.getUniformLocation(program, "u_glassRippleSpeed"),
+      glassLightDir: gl.getUniformLocation(program, "u_glassLightDir"),
+      glassHighlightColor: gl.getUniformLocation(program, "u_glassHighlightColor"),
+      glassRimWidth: gl.getUniformLocation(program, "u_glassRimWidth"),
+      glassShadow: gl.getUniformLocation(program, "u_glassShadow"),
     };
 
     const resize = () => {
@@ -481,6 +652,19 @@ export function Shader({
       gl.uniform1f(uniforms.glassFrost, p.glassFrost);
       gl.uniform3fv(uniforms.glassTint, hexToRgb(p.glassTint));
       gl.uniform1f(uniforms.glassTintOpacity, p.glassTintOpacity);
+      gl.uniform2f(uniforms.glassSize, Math.max(0.02, p.glassWidth), Math.max(0.02, p.glassHeight));
+      gl.uniform1f(uniforms.glassRadius, Math.min(1, Math.max(0, p.glassRadius)));
+      gl.uniform2f(uniforms.glassPosition, p.glassX, p.glassY);
+      gl.uniform1f(uniforms.glassDrift, Math.max(0, p.glassDrift));
+      gl.uniform1f(uniforms.glassBevel, Math.max(0.005, p.glassBevel));
+      gl.uniform1f(uniforms.glassIor, Math.max(1, p.glassIor));
+      gl.uniform1f(uniforms.glassRipple, Math.max(0, p.glassRipple));
+      gl.uniform1f(uniforms.glassRippleSpeed, p.glassRippleSpeed);
+      const lightAngle = (p.glassHighlightAngle * Math.PI) / 180;
+      gl.uniform2f(uniforms.glassLightDir, Math.cos(lightAngle), Math.sin(lightAngle));
+      gl.uniform3fv(uniforms.glassHighlightColor, hexToRgb(p.glassHighlightColor));
+      gl.uniform1f(uniforms.glassRimWidth, Math.max(0.05, p.glassRimWidth));
+      gl.uniform1f(uniforms.glassShadow, Math.min(1, Math.max(0, p.glassShadow)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -557,6 +741,21 @@ export function Shader({
         style={{ visibility: webglFailed ? "hidden" : "visible" }}
       />
       <div data-config-id="Shader-glass" aria-hidden="true" className="pointer-events-none absolute inset-0" />
+      <div
+        data-config-id="Shader-glass-shape"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+      />
+      <div
+        data-config-id="Shader-glass-optics"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+      />
+      <div
+        data-config-id="Shader-glass-light"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+      />
     </div>
   );
 }
