@@ -271,15 +271,15 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string) 
 }
 
 export function Shader({
-  speed: initialSpeed = 1,
-  scale: initialScale = 1.6,
-  distortion: initialDistortion = 0.6,
+  speed: initialSpeed = 4,
+  scale: initialScale = 6,
+  distortion: initialDistortion = 1.5,
   colorA: initialColorA = "#0b1026",
   colorB: initialColorB = "#5b5bf0",
   colorC: initialColorC = "#f5a3c7",
   brightness: initialBrightness = 0,
   contrast: initialContrast = 1.1,
-  grain: initialGrain = 0.06,
+  grain: initialGrain = 0,
   paused: initialPaused = false,
   glass: initialGlass = true,
   glassRefraction: initialGlassRefraction = 0.7,
@@ -296,13 +296,13 @@ export function Shader({
   glassY: initialGlassY = 0,
   glassDrift: initialGlassDrift = 0.015,
   glassBevel: initialGlassBevel = 0.11,
-  glassIor: initialGlassIor = 1.5,
-  glassRipple: initialGlassRipple = 0.12,
+  glassIor: initialGlassIor = 2.5,
+  glassRipple: initialGlassRipple = 0.5,
   glassRippleSpeed: initialGlassRippleSpeed = 1,
   glassHighlightAngle: initialGlassHighlightAngle = 127,
   glassHighlightColor: initialGlassHighlightColor = "#ffffff",
-  glassRimWidth: initialGlassRimWidth = 1,
-  glassShadow: initialGlassShadow = 0.3,
+  glassRimWidth: initialGlassRimWidth = 5,
+  glassShadow: initialGlassShadow = 0.18,
   className,
 }: ShaderProps) {
   const [glassTint, setGlassTint] = React.useState(initialGlassTint);
