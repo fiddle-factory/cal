@@ -497,14 +497,22 @@ export default function Success(props: PageProps) {
               aria-hidden="true">
               <div
                 className={classNames(
-                  "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
-                  !isBackgroundTransparent &&
-                    " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "relative inline-block transform overflow-hidden rounded-lg border-2 border-red-700/70 sm:my-8 sm:max-w-xl",
+                  !isBackgroundTransparent && " bg-default dark:bg-cal-muted",
+                  "px-8 pb-4 pt-7 text-left align-bottom shadow-lg shadow-red-900/10 transition-all sm:w-full sm:pb-8 sm:pt-10 sm:align-middle"
                 )}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
+                {/* Festive candy-stripe ribbon */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-2"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(135deg, #b91c1c 0 12px, #ffffff 12px 18px, #166534 18px 30px, #ffffff 30px 36px)",
+                  }}
+                />
                 {!isFeedbackMode && (
                   <>
                     <div
@@ -521,13 +529,16 @@ export default function Success(props: PageProps) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={giphyImage} className="w-full rounded-lg" alt="Gif from Giphy" />
                       )}
+                      {!isRoundRobin && !giphyImage && isReschedulable && !isCancelled && (
+                        <HollySprig className="mx-auto -mb-3 h-7 w-20" />
+                      )}
                       <div
                         className={classNames(
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
-                            ? "bg-cal-success"
+                            ? "bg-green-800 ring-4 ring-red-700/20"
                             : "",
                           !giphyImage && isReschedulable && (needsConfirmation || isAwaitingPayment)
                             ? "bg-subtle"
@@ -535,7 +546,7 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon name="check" className="h-5 w-5 text-white" />
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
@@ -545,7 +556,7 @@ export default function Success(props: PageProps) {
                     </div>
                     <div className="mb-8 mt-6 text-center last:mb-0">
                       <h3
-                        className="text-emphasis text-2xl font-semibold leading-6"
+                        className="text-2xl font-semibold leading-6 text-red-800 dark:text-red-300"
                         data-testid={isCancelled ? "cancelled-headline" : ""}
                         id="modal-headline">
                         {successPageHeadline}
@@ -558,7 +569,7 @@ export default function Success(props: PageProps) {
                         (bookingInfo.status === BookingStatus.CANCELLED ||
                           bookingInfo.status === BookingStatus.REJECTED) && <h4>{paymentStatusMessage}</h4>}
 
-                      <div className="border-subtle text-default mt-8 grid grid-cols-3 gap-x-4 border-t pt-8 text-left rtl:text-right sm:gap-x-0">
+                      <div className="text-default mt-8 grid grid-cols-3 gap-x-4 border-t border-dashed border-green-800/30 pt-8 text-left rtl:text-right sm:gap-x-0">
                         {(isCancelled || reschedule) && cancellationReason && (
                           <>
                             <div className="font-medium">
@@ -883,7 +894,7 @@ export default function Success(props: PageProps) {
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
                                           }`}
-                                          className="underline"
+                                          className="font-medium text-green-800 underline decoration-red-700/50 hover:text-red-700 dark:text-green-400"
                                           data-testid="reschedule-link">
                                           {t("reschedule")}
                                         </Link>
@@ -897,7 +908,7 @@ export default function Success(props: PageProps) {
                                     <button
                                       data-testid="cancel"
                                       className={classNames(
-                                        "text-default underline",
+                                        "font-medium text-red-700 underline decoration-green-800/50 hover:text-red-800 dark:text-red-300",
                                         props.recurringBookings && "ltr:mr-2 rtl:ml-2"
                                       )}
                                       onClick={() => setIsCancellationMode(true)}>
@@ -960,7 +971,7 @@ export default function Success(props: PageProps) {
                             {googleCalendarLink && (
                               <Link
                                 href={googleCalendarLink}
-                                className="text-default border-subtle h-10 w-10 rounded-sm border px-3 py-2 ltr:mr-2 rtl:ml-2"
+                                className="h-10 w-10 rounded-sm border border-green-800/40 px-3 py-2 text-green-800 hover:border-red-700 hover:text-red-700 dark:text-green-400 ltr:mr-2 rtl:ml-2"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 inline-block h-4 w-4"
@@ -975,7 +986,7 @@ export default function Success(props: PageProps) {
                             {microsoftOutlookLink && (
                               <Link
                                 href={microsoftOutlookLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="mx-2 h-10 w-10 rounded-sm border border-green-800/40 px-3 py-2 text-green-800 hover:border-red-700 hover:text-red-700 dark:text-green-400"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -990,7 +1001,7 @@ export default function Success(props: PageProps) {
                             {microsoftOfficeLink && (
                               <Link
                                 href={microsoftOfficeLink}
-                                className="text-default border-subtle mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="mx-2 h-10 w-10 rounded-sm border border-green-800/40 px-3 py-2 text-green-800 hover:border-red-700 hover:text-red-700 dark:text-green-400"
                                 target="_blank">
                                 <svg
                                   className="-mt-1.5 mr-1 inline-block h-4 w-4"
@@ -1005,7 +1016,7 @@ export default function Success(props: PageProps) {
                             {icsLink && (
                               <Link
                                 href={icsLink}
-                                className="border-subtle text-default mx-2 h-10 w-10 rounded-sm border px-3 py-2"
+                                className="mx-2 h-10 w-10 rounded-sm border border-green-800/40 px-3 py-2 text-green-800 hover:border-red-700 hover:text-red-700 dark:text-green-400"
                                 download={`${eventType.title}.ics`}>
                                 <svg
                                   version="1.1"
@@ -1151,6 +1162,24 @@ export default function Success(props: PageProps) {
     </div>
   );
 }
+
+const HollySprig = ({ className }: { className?: string }) => (
+  <svg aria-hidden="true" className={className} viewBox="0 0 80 28" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M38 16 C30 6 20 4 10 8 C14 10 13 13 9 14 C13 15 14 18 11 21 C21 23 31 21 38 16 Z"
+      fill="#166534"
+    />
+    <path
+      d="M42 16 C50 6 60 4 70 8 C66 10 67 13 71 14 C67 15 66 18 69 21 C59 23 49 21 42 16 Z"
+      fill="#15803d"
+    />
+    <path d="M38 16 C28 13 20 12 12 13 M42 16 C52 13 60 12 68 13" stroke="#14532d" strokeWidth="0.8" fill="none" />
+    <circle cx="36" cy="18" r="4" fill="#b91c1c" />
+    <circle cx="44" cy="18" r="4" fill="#b91c1c" />
+    <circle cx="40" cy="13" r="4" fill="#dc2626" />
+    <circle cx="38.6" cy="11.8" r="1" fill="#fff" fillOpacity="0.6" />
+  </svg>
+);
 
 const RescheduledToLink = ({ rescheduledToUid }: { rescheduledToUid: string }) => {
   const { t } = useLocale();
