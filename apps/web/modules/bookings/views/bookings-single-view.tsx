@@ -55,6 +55,11 @@ import { Button } from "@calcom/ui/components/button";
 import { EmptyScreen } from "@calcom/ui/components/empty-screen";
 import { EmailInput, TextArea } from "@calcom/ui/components/form";
 import { Icon } from "@calcom/ui/components/icon";
+import {
+  WinterNightBackdrop,
+  WinterNightStar,
+  winterNightTokens,
+} from "@calcom/web/modules/bookings/components/WinterNightBackdrop";
 import { showToast } from "@calcom/ui/components/toast";
 import { useCalcomTheme } from "@calcom/ui/styles";
 import CancelBooking from "@calcom/web/components/booking/CancelBooking";
@@ -99,7 +104,8 @@ const useBrandColors = ({
   useCalcomTheme(brandTheme);
 };
 
-export default function Success(props: PageProps) {
+export default function Success(props: PageProps & { seasonalTheme?: "winter-night" }) {
+  const isWinterNight = props.seasonalTheme === "winter-night";
   const { t } = useLocale();
   const router = useRouter();
   const routerQuery = useRouterQuery();
@@ -455,7 +461,11 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div
+      className={classNames(isEmbed ? "" : "h-screen", isWinterNight && "relative isolate overflow-y-auto")}
+      style={isWinterNight ? winterNightTokens : undefined}
+      data-testid="success-page">
+      {isWinterNight && <WinterNightBackdrop />}
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -482,7 +492,12 @@ export default function Success(props: PageProps) {
       <BookingPageTagManager
         eventType={{ ...eventType, metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata) }}
       />
-      <main className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "" : "max-w-3xl")}>
+      <main
+        className={classNames(
+          shouldAlignCentrally ? "mx-auto" : "",
+          isEmbed ? "" : "max-w-3xl",
+          isWinterNight && "relative z-10"
+        )}>
         <div className={classNames("overflow-y-auto", isEmbed ? "" : "z-50 ")}>
           <div
             className={classNames(
@@ -500,7 +515,8 @@ export default function Success(props: PageProps) {
                   "inline-block transform overflow-hidden rounded-lg border sm:my-8 sm:max-w-xl",
                   !isBackgroundTransparent &&
                     " bg-default dark:bg-cal-muted border-booker border-booker-width",
-                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
+                  "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle",
+                  isWinterNight && "shadow-[0_0_0_1px_rgba(186,214,255,0.08),0_20px_60px_-10px_rgba(125,180,255,0.25)]"
                 )}
                 role="dialog"
                 aria-modal="true"
@@ -524,6 +540,9 @@ export default function Success(props: PageProps) {
                       <div
                         className={classNames(
                           "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
+                          isWinterNight &&
+                            !isRoundRobin &&
+                            "relative ring-1 ring-sky-200/40 shadow-[0_0_24px_rgba(147,197,253,0.45)]",
                           isRoundRobin &&
                             "border-cal-bg dark:border-cal-bg-muted absolute bottom-0 right-0 z-10 h-12 w-12 border-8",
                           !giphyImage && isReschedulable && !needsConfirmation && !isAwaitingPayment
@@ -535,7 +554,26 @@ export default function Success(props: PageProps) {
                           isCancelled ? "bg-error" : ""
                         )}>
                         {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable && (
-                          <Icon name="check" className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          <Icon
+                            name="check"
+                            className={classNames(
+                              "h-5 w-5",
+                              isWinterNight ? "text-sky-100" : "text-green-600 dark:text-green-400"
+                            )}
+                          />
+                        )}
+                        {isWinterNight && !isRoundRobin && (
+                          <>
+                            <WinterNightStar className="absolute -right-4 -top-3 h-4 w-4 text-sky-100" />
+                            <WinterNightStar
+                              className="absolute -bottom-1 -left-4 h-2.5 w-2.5 text-slate-300"
+                              style={{ animationDelay: "1.2s" }}
+                            />
+                            <Icon
+                              name="sparkles"
+                              className="absolute -left-6 -top-2 h-3.5 w-3.5 text-sky-200/80"
+                            />
+                          </>
                         )}
                         {(needsConfirmation || isAwaitingPayment) && isReschedulable && (
                           <Icon name="calendar" className="text-emphasis h-5 w-5" />
