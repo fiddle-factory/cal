@@ -23,6 +23,22 @@ export interface ShaderProps {
   grain?: number;
   /** Freeze the animation on its current frame. */
   paused?: boolean;
+  /** Show a liquid-glass panel over the gradient. */
+  glass?: boolean;
+  /** How strongly the glass bends the gradient behind it (0 … 2). */
+  glassRefraction?: number;
+  /** Size of the glass panel relative to the shorter side (0.4 … 1.6). */
+  glassScale?: number;
+  /** Colour fringing along the glass edges (0 … 2). */
+  glassAberration?: number;
+  /** Specular highlight and fresnel sheen intensity (0 … 2). */
+  glassHighlight?: number;
+  /** Frosted blur inside the glass (0 … 1). */
+  glassFrost?: number;
+  /** Glass tint colour as a 6-digit hex string. */
+  glassTint?: string;
+  /** Opacity of the glass tint (0 … 1). */
+  glassTintOpacity?: number;
   className?: string;
 }
 
@@ -46,6 +62,14 @@ uniform vec3 u_colorC;
 uniform float u_brightness;
 uniform float u_contrast;
 uniform float u_grain;
+uniform float u_glass;
+uniform float u_glassRefraction;
+uniform float u_glassScale;
+uniform float u_glassAberration;
+uniform float u_glassHighlight;
+uniform float u_glassFrost;
+uniform vec3 u_glassTint;
+uniform float u_glassTintOpacity;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -76,11 +100,8 @@ float fbm(vec2 p) {
   return value;
 }
 
-void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / min(u_resolution.x, u_resolution.y);
-  p *= u_scale;
-  float t = u_time * 0.12;
-
+// Flowing noise gradient at point p (already multiplied by u_scale).
+vec3 scene(vec2 p, float t) {
   vec2 q = vec2(
     fbm(p + vec2(0.0, 0.0) + vec2(t * 0.6, t * 0.2)),
     fbm(p + vec2(5.2, 1.3) - vec2(t * 0.3, t * 0.5))
@@ -94,6 +115,88 @@ void main() {
   vec3 color = mix(u_colorA, u_colorB, smoothstep(0.15, 0.85, f));
   color = mix(color, u_colorC, smoothstep(0.35, 1.0, length(r) * 0.75) * 0.85);
   color *= 0.85 + 0.3 * f;
+  return color;
+}
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution) / min(u_resolution.x, u_resolution.y);
+  float t = u_time * 0.12;
+  float px = 1.5 / min(u_resolution.x, u_resolution.y);
+
+  vec3 color = vec3(0.0);
+
+  if (u_glass < 0.5) {
+    color = scene(uv * u_scale, t);
+  } else {
+    // Glass panel: a rounded rectangle that drifts gently with the flow.
+    vec2 halfSize = vec2(0.34, 0.22) * u_glassScale;
+    float radius = min(halfSize.x, halfSize.y) * 0.55;
+    vec2 gp = uv - vec2(sin(t * 1.3), cos(t * 1.1)) * 0.015;
+    float d = sdRoundBox(gp, halfSize, radius);
+    float mask = 1.0 - smoothstep(-px, px, d);
+
+    if (mask < 1.0) {
+      vec3 bg = scene(uv * u_scale, t);
+      // Soft drop shadow below the panel.
+      float ds = sdRoundBox(gp + vec2(0.0, 0.03), halfSize, radius);
+      bg *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09, ds));
+      color = bg;
+    }
+
+    if (mask > 0.0) {
+      // Smooth height field: a cubic bevel that is steepest at the rim.
+      float bevel = 0.11 * u_glassScale;
+      float x = clamp(-d / bevel, 0.0, 1.0);
+      float edge = 1.0 - x;
+      float slope = 3.0 * edge * edge;
+      vec2 e = vec2(0.0015, 0.0);
+      vec2 gd = vec2(
+        sdRoundBox(gp + e.xy, halfSize, radius) - sdRoundBox(gp - e.xy, halfSize, radius),
+        sdRoundBox(gp + e.yx, halfSize, radius) - sdRoundBox(gp - e.yx, halfSize, radius)
+      ) / (2.0 * e.x);
+      // Outward-facing surface normal (xy), plus a faint liquid ripple.
+      vec2 n = gd * slope;
+      n += (vec2(noise(gp * 7.0 + t), noise(gp * 7.0 + 3.1 - t)) - 0.5) * 0.12;
+
+      // Refraction: bend toward the centre like a convex lens.
+      vec2 offset = -n * u_glassRefraction * 0.12 - gp * 0.12 * u_glassRefraction;
+      vec2 dir = normalize(n + vec2(1e-4));
+      float ca = u_glassAberration * 0.025 * (0.15 + edge);
+
+      float taps = u_glassFrost > 0.001 ? 3.0 : 1.0;
+      float jitter = hash(gl_FragCoord.xy) * 6.2831;
+      vec3 glassColor = vec3(0.0);
+      for (int i = 0; i < 3; i++) {
+        if (float(i) >= taps) break;
+        float a = jitter + float(i) * 2.0944;
+        vec2 o = vec2(cos(a), sin(a)) * u_glassFrost * 0.05;
+        vec2 sp = uv + offset + o;
+        glassColor.r += scene((sp + dir * ca) * u_scale, t).r;
+        glassColor.g += scene(sp * u_scale, t).g;
+        glassColor.b += scene((sp - dir * ca) * u_scale, t).b;
+      }
+      glassColor /= taps;
+
+      // Frost lifts and softens the colour slightly.
+      glassColor = mix(glassColor, vec3(dot(glassColor, vec3(0.333))) + 0.06, u_glassFrost * 0.25);
+      glassColor = mix(glassColor, u_glassTint, u_glassTintOpacity);
+
+      // Specular highlight, fresnel sheen and a thin rim.
+      vec2 lightDir = normalize(vec2(-0.6, 0.8));
+      float spec = pow(max(dot(dir, lightDir), 0.0), 6.0) * pow(edge, 1.5);
+      float fresnel = pow(edge, 3.0);
+      float streak = (1.0 - smoothstep(0.0, 0.05, abs(gp.x + gp.y * 0.6 + 0.12 * u_glassScale))) * x;
+      float rim = 1.0 - smoothstep(0.0, px * 2.0, abs(d + px));
+      glassColor += (spec * 0.9 + fresnel * 0.3 + streak * 0.12 + rim * 0.35) * u_glassHighlight;
+
+      color = mix(color, glassColor, mask);
+    }
+  }
 
   color = (color - 0.5) * u_contrast + 0.5 + u_brightness;
 
@@ -135,8 +238,23 @@ export function Shader({
   contrast: initialContrast = 1.1,
   grain: initialGrain = 0.06,
   paused: initialPaused = false,
+  glass: initialGlass = true,
+  glassRefraction: initialGlassRefraction = 0.7,
+  glassScale: initialGlassScale = 1,
+  glassAberration: initialGlassAberration = 0.6,
+  glassHighlight: initialGlassHighlight = 0.8,
+  glassFrost: initialGlassFrost = 0.2,
+  glassTint = "#ffffff",
+  glassTintOpacity: initialGlassTintOpacity = 0.08,
   className,
 }: ShaderProps) {
+  const [glass, setGlass] = React.useState(initialGlass);
+  const [glassRefraction, setGlassRefraction] = React.useState(initialGlassRefraction);
+  const [glassScale, setGlassScale] = React.useState(initialGlassScale);
+  const [glassAberration, setGlassAberration] = React.useState(initialGlassAberration);
+  const [glassHighlight, setGlassHighlight] = React.useState(initialGlassHighlight);
+  const [glassFrost, setGlassFrost] = React.useState(initialGlassFrost);
+  const [glassTintOpacity, setGlassTintOpacity] = React.useState(initialGlassTintOpacity);
   const [speed, setSpeed] = React.useState(initialSpeed);
   const [scale, setScale] = React.useState(initialScale);
   const [distortion, setDistortion] = React.useState(initialDistortion);
@@ -164,8 +282,35 @@ export function Shader({
     colorC,
     brightness,
     contrast,
+    glass,
+    glassRefraction,
+    glassScale,
+    glassAberration,
+    glassHighlight,
+    glassFrost,
+    glassTint,
+    glassTintOpacity,
   });
-  paramsRef.current = { speed, scale, distortion, grain, paused, colorA, colorB, colorC, brightness, contrast };
+  paramsRef.current = {
+    speed,
+    scale,
+    distortion,
+    grain,
+    paused,
+    colorA,
+    colorB,
+    colorC,
+    brightness,
+    contrast,
+    glass,
+    glassRefraction,
+    glassScale,
+    glassAberration,
+    glassHighlight,
+    glassFrost,
+    glassTint,
+    glassTintOpacity,
+  };
   const requestFrameRef = React.useRef<() => void>(() => undefined);
 
   // geneditor-listener-start
@@ -198,12 +343,48 @@ export function Shader({
     el.addEventListener("animation:update", handler);
     return () => el.removeEventListener("animation:update", handler);
   }, []);
+
+  React.useEffect(() => {
+    const el = document.querySelector('[data-config-id="Shader-glass"]');
+    if (!el) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail as Record<string, unknown>;
+      if (typeof p.glass === "boolean") setGlass(p.glass);
+      if (typeof p.glassRefraction === "number") setGlassRefraction(p.glassRefraction);
+      if (typeof p.glassScale === "number") setGlassScale(p.glassScale);
+      if (typeof p.glassAberration === "number") setGlassAberration(p.glassAberration);
+      if (typeof p.glassHighlight === "number") setGlassHighlight(p.glassHighlight);
+      if (typeof p.glassFrost === "number") setGlassFrost(p.glassFrost);
+      if (typeof p.glassTintOpacity === "number") setGlassTintOpacity(p.glassTintOpacity);
+    };
+    el.addEventListener("animation:update", handler);
+    return () => el.removeEventListener("animation:update", handler);
+  }, []);
   // geneditor-listener-end
 
   // Redraw a still frame when values change while not animating.
   React.useEffect(() => {
     requestFrameRef.current();
-  }, [speed, scale, distortion, grain, paused, colorA, colorB, colorC, brightness, contrast]);
+  }, [
+    speed,
+    scale,
+    distortion,
+    grain,
+    paused,
+    colorA,
+    colorB,
+    colorC,
+    brightness,
+    contrast,
+    glass,
+    glassRefraction,
+    glassScale,
+    glassAberration,
+    glassHighlight,
+    glassFrost,
+    glassTint,
+    glassTintOpacity,
+  ]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -252,6 +433,14 @@ export function Shader({
       brightness: gl.getUniformLocation(program, "u_brightness"),
       contrast: gl.getUniformLocation(program, "u_contrast"),
       grain: gl.getUniformLocation(program, "u_grain"),
+      glass: gl.getUniformLocation(program, "u_glass"),
+      glassRefraction: gl.getUniformLocation(program, "u_glassRefraction"),
+      glassScale: gl.getUniformLocation(program, "u_glassScale"),
+      glassAberration: gl.getUniformLocation(program, "u_glassAberration"),
+      glassHighlight: gl.getUniformLocation(program, "u_glassHighlight"),
+      glassFrost: gl.getUniformLocation(program, "u_glassFrost"),
+      glassTint: gl.getUniformLocation(program, "u_glassTint"),
+      glassTintOpacity: gl.getUniformLocation(program, "u_glassTintOpacity"),
     };
 
     const resize = () => {
@@ -284,6 +473,14 @@ export function Shader({
       gl.uniform1f(uniforms.brightness, p.brightness);
       gl.uniform1f(uniforms.contrast, p.contrast);
       gl.uniform1f(uniforms.grain, p.grain);
+      gl.uniform1f(uniforms.glass, p.glass ? 1 : 0);
+      gl.uniform1f(uniforms.glassRefraction, p.glassRefraction);
+      gl.uniform1f(uniforms.glassScale, Math.max(0.05, p.glassScale));
+      gl.uniform1f(uniforms.glassAberration, p.glassAberration);
+      gl.uniform1f(uniforms.glassHighlight, p.glassHighlight);
+      gl.uniform1f(uniforms.glassFrost, p.glassFrost);
+      gl.uniform3fv(uniforms.glassTint, hexToRgb(p.glassTint));
+      gl.uniform1f(uniforms.glassTintOpacity, p.glassTintOpacity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -359,6 +556,7 @@ export function Shader({
         className="absolute inset-0 block h-full w-full"
         style={{ visibility: webglFailed ? "hidden" : "visible" }}
       />
+      <div data-config-id="Shader-glass" aria-hidden="true" className="pointer-events-none absolute inset-0" />
     </div>
   );
 }
